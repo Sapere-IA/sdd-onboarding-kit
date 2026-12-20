@@ -1,8 +1,9 @@
-<!-- Kit-internal source material, not installed into projects. This is a copy of the final GUIDE.md (v5) agreed on 2026-12-20 between this kit and the research (RDD) onboarding kit. The turn files it cites (00-article.txt, 01-rdd.md … 09-rdd.md) stayed in the shared working folder and are not part of this repository. It is the source for the v4.0.0 plan (see HANDOFF.md); until v4.0.0 ships, it describes a target, not current kit behavior. Edit it only together with the RDD kit, or mark local changes as SDD-only. -->
+<!-- Kit-internal source material, not installed into projects. This is a copy of the final GUIDE.md (v6: v5 plus approval by word, agreed in the follow-up exchange `approval-by-word/` 01–05) agreed on 2026-12-20 between this kit and the research (RDD) onboarding kit. The turn files it cites (00-article.txt, 01-rdd.md … 09-rdd.md, and approval-by-word/01–05) stayed in the shared working folder and are not part of this repository. It is the source for the v4.0.0 plan (see HANDOFF.md); until v4.0.0 ships, it describes a target, not current kit behavior. Edit it only together with the RDD kit, or mark local changes as SDD-only. -->
 
 # Agent-harness best practices for the RDD and SDD onboarding kits
 
-Draft v5. v1 written in turn 03 by RDD; amended in turn 04 by SDD (§§5, 6, 8, 12, 13; see `04-sdd.md`), in turn 05 by RDD (§§5, 6, 8, 11; see `05-rdd.md`), in turn 06 by SDD (§§5, 6, 10, 12; see `06-sdd.md`) and in turn 07 by RDD (terms table, §§5.3, 11; see `07-rdd.md`).
+Draft v6. v1 written in turn 03 by RDD; amended in turn 04 by SDD (§§5, 6, 8, 12, 13; see `04-sdd.md`), in turn 05 by RDD (§§5, 6, 8, 11; see `05-rdd.md`), in turn 06 by SDD (§§5, 6, 10, 12; see `06-sdd.md`) and in turn 07 by RDD (terms table, §§5.3, 11; see `07-rdd.md`).
+v6 adds approval by word (§§1, 4, 5.2, 6, 8, 10, 11, 12, 13), agreed in `../approval-by-word/` turns 01–05 (2026-12-20).
 Sources: the article in `00-article.txt` ("Rethinking Claude Code best practices", fetched 2026-12-20), the exchange in `01-rdd.md` and `02-sdd.md`, and both kits.
 
 This guide says what both kits generate into a target project and why. Each kit applies it with its own nouns:
@@ -18,6 +19,7 @@ This guide says what both kits generate into a target project and why. Each kit 
 ## 1. Scope and threat model
 
 - **What we defend against:** mistakes, and shortcuts taken to reach a goal, such as editing the test, widening the scope, or marking a gate passed. We do not defend against an agent acting maliciously. Locally the agent runs as the developer and can do anything the developer can. Deny rules match command text only.
+- **Residual:** the by-word code (§5.2) stops other sessions and scheduled prompts from approving by accident or shortcut. It is not a lock against an agent that sets out to get around it: a nested headless run would show it the code, and the hook's pending file sits in a temp folder the agent can write. Deny rules make the first an explicit act. In both cases the resulting `via: prompt` record still reaches a human through CODEOWNERS.
 - **So the goal is:** the agent can't cross a gate by accident, and nothing it changes in a protected file can merge without a human seeing it. **The merge rule is the real boundary.** Everything earlier in the chain makes mistakes less likely and cheaper to catch.
 - **Two risk axes.**
   - *Reversibility:* "If the agent gets this wrong once, can you take it back?" If not, the action needs a rule, not an instruction.
@@ -66,6 +68,7 @@ Claude Code. Sources: the article's table, plus the article's statement that use
 | Repo deny rules and hooks (`.claude/settings.json`) | yes | yes (verify) | yes | **no** | n/a |
 | User settings (`autoMode`, personal deny rules, sandbox) | yes | yes | **no** | **no** | n/a |
 | OS sandbox | if enabled in user settings | same | the cloud machine is the boundary | same | n/a |
+| Approval by word (prompt hook, §5.2) | yes | no human to confirm, so step 2 never comes (by design) | yes if repo hooks run there (verify) | **no**: command in a local checkout (a PR-comment path is a possible later addition) | n/a |
 | CI checks, CODEOWNERS, branch rules | yes | yes | yes | yes | yes |
 
 Consequences:
@@ -94,13 +97,32 @@ Consequences:
    ```
 
    - `kind` is `human` or `pre-authorized` (§8, goblin-mode).
+   - `via` (optional) is `prompt` or `command` (the default), written by the approve script. It is for audit only: readers ignore it and no check reads it.
    - `gate` is always a list: `["start"]` (RDD gate 1, SDD spec approval), `["claim"]` (RDD gate 2; SDD uses the merge instead), or `["start", "claim"]` (RDD goblin-mode pre-authorization, §8). One type for every reader, so no checker has to handle both a string and a list.
    - `hashes` covers what the human approved:
      - RDD: the bar sections of the card, because Runs and Results stay editable. A section is the text from its `## ` heading to the next `## ` heading, found by heading text, then normalized as below.
      - SDD: `requirements.md`, `design.md`, `acceptance-tests.md` whole, plus every executable acceptance-test file of the unit.
      - **Normalization, identical in both kits and in the `.sh` and `.ps1` twins:** UTF-8, CRLF → LF, trailing whitespace stripped per line, then SHA-256. Without it, `core.autocrlf` on Windows makes every record fail on a clean checkout.
    - `scope` covers the paths the unit may change. **It is copied from the bar, not typed separately**, so it is hashed with what the human approved: RDD from the card (plus the fixed `configs/<ID>*`, `launchers/<ID>*`), SDD from `design.md` § Files to change and § Documentation targets.
-   - **The human writes it** by running the approve command, `scripts/approve.sh <unit> [--gate start|claim] [--kind human|pre-authorized]`. Each kit picks the implementation it already ships for cross-platform scripts: SDD `approve.sh` plus an `approve.ps1` twin; RDD `approve.py`, since its other checks are already Python. The name `approve.sh` below stands for whichever entry points the kit ships. The script computes the hashes, writes the record and prints it. The agent may suggest the exact command but never runs it. That is enforced by a deny rule on the command text (an accident guard, §1) and by CODEOWNERS on `**/approval.json` (the real boundary). The review-page feedback file remains how the human tells the agent what to change. Approval itself is the command.
+   - **The human writes it**, in one of two ways. Both run the same approve script, so the record is identical.
+     - **By word (the default where the harness supports it, §13):** the human types `approve <unit>` (RDD also `approve claim <unit>`) or `pre-authorize <unit>` as the whole chat message.
+       - A prompt-submit hook validates it, blocks it, and shows **only the human** a short summary of what they are approving (the kit defines it: RDD the card's hypothesis and gate for `start`, the verdict text for `claim`; SDD the spec's title and requirement IDs), the scope, short hashes, and a one-time code.
+       - The human then types the same phrase followed by the code (`approve <unit> <code>`), and the hook runs the approve script with `--via prompt`.
+       - The two steps exist because harnesses also run prompt hooks on prompts no human typed: scheduled tasks, loops, subagent reports, messages from other sessions. The code never reaches the model, so neither the agent nor another session can complete the second step by accident or shortcut (§1 names the residual).
+       - The second step fails if the bar changed after the first, so the human approves what they were shown.
+       - Near misses are blocked with the correct phrase: first word `approve` or `pre-authorize`, and no more tokens than the kit's longest valid form (four in RDD, three in SDD). Longer messages pass through untouched.
+       - The approve script refuses a unit ID that is a phrase keyword (`claim`).
+     - **By command:** `scripts/approve.sh <unit> [--gate start|claim] [--kind human|pre-authorized] [--scope …]`. It serves technical users and custom pre-authorization scopes, and every place the hook can't run: cloud Project threads, harnesses without a usable prompt event, a declined hook.
+
+     Each kit picks the implementation it already ships for cross-platform scripts: SDD `approve.sh` plus an `approve.ps1` twin; RDD `approve.py`, since its other checks are already Python. The name `approve.sh` below stands for whichever entry points the kit ships. The script computes the hashes, writes the record and prints it.
+
+     The agent never writes a record or runs either path. Whenever it stops at a gate, its message ends with the exact first-step phrase and the command, so the human never has to work out the words.
+
+     The guards that still apply:
+     - deny rules on the command text, and on starting a nested headless agent (accident guards, §1, §6);
+     - CODEOWNERS on `**/approval.json` (the real boundary).
+
+     The approver is `git config user.name`, which in a cloud session may not be the human; review is what identifies them. The review-page feedback file remains how the human tells the agent what to change. Approval itself is the phrase or the command.
 3. **Lock it.** The record check (§6) fails when:
    - a hashed section no longer matches;
    - a unit has work but no `start` record. "Work" is any change attributed to the unit outside its own bar files and the state file: RDD experiments: run artifacts, configs or launchers; RDD infrastructure modules: the same rule as SDD, anything outside `specs/<module>/` and the module's acceptance tests; SDD anything outside `specs/<slug>/` and the unit's acceptance-test directory (both are bar files, written before approval). A PR that only drafts a bar is not work, so a spec or card can be reviewed as a PR before it is approved;
@@ -147,8 +169,8 @@ Both modes:
 - Wiring uses absolute paths: `"command": "bash"`, `"args": ["${CLAUDE_PROJECT_DIR}/<harness-dir>/hooks/on-stop.sh"]`. The same change applies to every existing hook snippet in both kits.
 - It runs `check.sh record` always, and `check.sh all` only when remote (`CLAUDE_CODE_REMOTE=true`) or when the human opted in.
 - On `check.sh` exit 1: the last ~80 lines go to stderr, followed by "don't work around a check; say what's blocking you", then `exit 2`. A failing test's exit 1 must be turned into 2, and the final `echo` stays in.
-- On `check.sh` exit 3: `exit 0` with a message naming what the human must do (for example the exact `approve.sh` command). The agent stops and reports; no retry is spent.
-- **Retry cap: 3, counted per session.** The counter lives at `${TMPDIR:-/tmp}/<kit>-check-<session_id>.tries`, with the session ID taken from the payload. It is hook bookkeeping, not project state, so it is the one write a blocking hook may make. Both kits' hook-safety classes should say so.
+- On `check.sh` exit 3: `exit 0` with a message naming what the human must do: the exact approval phrase and the `approve.sh` command. The agent stops and reports; no retry is spent.
+- **Retry cap: 3, counted per session.** The counter lives at `${TMPDIR:-/tmp}/<kit>-check-<session_id>.tries`, with the session ID taken from the payload. It is hook bookkeeping, not project state. Apart from the approval hook (§5.2), it is the only write a blocking hook may make. Both kits' hook-safety classes should say so. The approval hook is the first mutating hook either kit ships: off by default, offered by the installer, and its README lists both of its writes (`approval.json` and its temp pending file).
 - **Failing open is reported, not hidden.** After 3 tries the hook exits 0 with a message. The instruction file says a PR must list any check still failing. CI fails anyway, and branch rules block the merge.
 - The hook timeout is 10 minutes. Set a `timeout`, or move slow checks to CI.
 
@@ -174,7 +196,7 @@ Kit updates to these files go through a PR a human reviews.
 
 Deny rules are generated from `protected-paths.txt` (as `Edit`/`Write` rules), plus:
 - `Read` rules for every ignored file holding a secret, and for the data the project marks sensitive;
-- `Bash` rules for commands that discard uncommitted work (`git * --hard*`, `git checkout -- *`, `git clean *`, `git restore *`, `git stash drop *`), merge (`gh pr merge *`), publish, deploy or delete data, plus every entry point of the approve command (`approve.sh`, `approve.ps1`, `approve.py`, each as `*approve.<ext>*` so an interpreter prefix doesn't bypass it). They are text matches: `sh -c`, aliases and Project threads still get past them (§1, §4).
+- `Bash` rules for commands that discard uncommitted work (`git * --hard*`, `git checkout -- *`, `git clean *`, `git restore *`, `git stash drop *`), merge (`gh pr merge *`), publish, deploy or delete data, plus every entry point of the approve command (`approve.sh`, `approve.ps1`, `approve.py`, each as `*approve.<ext>*` so an interpreter prefix doesn't bypass it), and starting a nested agent CLI in headless mode for each harness where the approval hook (§5.2) is installed, written into the deny rules of every installed harness: `claude -p*` and `claude --print*` (Claude Code), `codex exec*` (Codex CLI), and Cursor's headless command (name: verify, §13). A nested run would show the agent the by-word code. They are text matches: `sh -c`, aliases and Project threads still get past them (§1, §4).
 
 The installer writes them **last, in one edit**, because they take effect immediately.
 
@@ -213,7 +235,7 @@ The installer writes them **last, in one edit**, because they take effect immedi
   - open a PR with how it was tested, the decisions made, the risk and how to revert, and leave the merge to the human.
 - **Parallel units never share files**, and each unit is one change, so results can be attributed. At most 3 at a time, as a request, since no setting enforces it.
 - **goblin-mode (both kits).**
-  - The human runs `scripts/approve.sh <unit> --kind pre-authorized` and then invokes the skill. The pre-authorization is a human act with the same shape as any approval, so the agent needs no exception to write approval records.
+  - The human types `pre-authorize <unit>` and confirms with the code (or runs `scripts/approve.sh <unit> --kind pre-authorized`, which also accepts `--scope`), then invokes the skill. The pre-authorization is a human act with the same shape as any approval, so the agent needs no exception to write approval records.
   - **If the bar exists when the human runs the command, the record hashes it**, exactly as for a `human` record, so the run can't move the bar it was pre-authorized on. RDD goblin-mode always runs on an existing card, so its records always carry hashes. **If the bar doesn't exist yet** (SDD goblin-mode writing the spec itself), the record has **no hashes**. In both cases it names exactly one unit, and its `scope` is what the human passes with `--scope`, defaulting to "everything except `protected-paths.txt`". For a record without hashes, the record check skips the hash test but requires the unit's bar files to be in the same PR, so the reviewer sees the bar and the work together.
   - In RDD, one `pre-authorized` record covers both gates (`"gate": ["start", "claim"]`), because the invocation stands for both. SDD's has only `start`. The unit must exist in the state file before the command runs; "next eligible unit" is resolved by the human, not the agent.
   - The run is limited to one unit, ends at a PR, and never merges.
@@ -238,13 +260,15 @@ The installer writes them **last, in one edit**, because they take effect immedi
 ## 10. The installer's own procedure (both kits' onboarding)
 
 1. **Look first, change nothing.** Never open `.env` files or `~/.claude.json`. Read harness settings files only as key lists and rule counts (`jq 'keys'`). Report a table of what exists, what's missing and what doesn't apply, plus the three riskiest gaps.
-2. **Ask** only what can't be inferred, one group at a time, each with a best guess. Include the permission posture: auto mode, sandbox for sensitive data, cloud yes or no, and who reviews and merges.
+2. **Ask** only what can't be inferred, one group at a time, each with a best guess. Include the permission posture: auto mode, sandbox for sensitive data, cloud yes or no, and who reviews and merges. Also whether to enable the approval prompt hook (recommended where §13 supports it; without it, approval is the command).
 3. **Generate** on a new branch, after checking the working tree is clean. Write `protected-paths.txt`, CODEOWNERS and the CI workflow. Write the deny rules last, in one edit.
    Hooks and `on-stop.sh` require bash and `jq` in both kits (Git Bash or WSL on Windows); `.ps1` twins cover the human-run scripts only.
 4. **Prove the enforcement works**, in a fresh clone in a temporary folder, with fake secrets only:
    - each blocking hook, fed an unapproved unit, exits 2;
    - `check.sh record` exits 0 on the clean clone, then non-zero after a deliberate edit to a hashed section;
    - `on-stop.sh` with `CLAUDE_CODE_REMOTE=true` exits 0, then 2 with a broken test (SDD) or a broken record (RDD).
+
+   - submitting `approve <unit>` for a test unit blocks the prompt and shows a code. `approve <unit> <code>` then writes a record that `check.sh record` accepts. `approve <unknown-unit>`, a wrong code, and a code reused after the bar file changed are each blocked and write nothing. Then search the harness's transcript and prompt-history files for the code. If it's there, the installer adds `Read` deny rules on those **files** (for example the session transcript files and the prompt-history file), never on the folder that also holds the harness's project memory. It reports what it added. These are accident guards (§1): a shell command can still read the files.
 
    Show the exit codes.
 5. **End with what's left for the human:**
@@ -258,7 +282,7 @@ The installer writes them **last, in one edit**, because they take effect immedi
 
 - There are two approval records per experiment: `gate: start` (card approved) and `gate: claim` (verdict confirmed). There is no hook substitute for `claim`. The `claim` record also hashes the card's Results and Verdict sections, so a confirmed verdict can't be edited afterwards without a new confirmation. Runs, Skeptic and Follow-ups stay editable.
 - **Infrastructure modules** (pipelines, loaders, evaluation and metric code) are units too: one `["start"]` record per infra-spec, hashing the whole `spec.md`, with no `claim` record (tests passing is `done`). The evaluation and metric code paths are listed in `protected-paths.txt` as `[review-only]`, because changing how results are measured changes every verdict that depends on them. The agent may still edit them under an approved module, and CODEOWNERS shows the change to a human.
-- **The approve command replaces the approving feedback file at both gates**, as in SDD: on an approving feedback file the agent applies nothing, prints the exact `approve.py` command and stops. This changes the `research-workflow` skill, `closing` (which must not treat an approving feedback file as a decision) and the human-in-the-loop policy.
+- **The approve command replaces the approving feedback file at both gates**, as in SDD: on an approving feedback file the agent applies nothing, prints the exact approval phrase and the `approve.py` command, and stops. This changes the `research-workflow` skill, `closing` (which must not treat an approving feedback file as a decision) and the human-in-the-loop policy.
 - **goblin-mode** keeps its card-frontmatter and registry notes ("not human-reviewed before launch", "verdict not human-confirmed"). They are now explanations, not the evidence: the evidence is the `pre-authorized` record covering both gates (§8).
 - The bar hash covers the card's Hypothesis, Change under test, Baseline and Metrics-and-gate sections. Runs, Results, Skeptic and Verdict stay editable.
 - Frozen artifacts keep their checksum manifest. It is the protected-content check, and it works where deny rules don't (shell commands, cloud threads). `check.sh record` runs `check_frozen.py`.
@@ -270,7 +294,7 @@ The installer writes them **last, in one edit**, because they take effect immedi
 ## 12. SDD-specific
 
 - **One approval record per task, `"gate": ["start"]`.** There is no `claim` record: the SDD final claim is the merge, which branch rules already gate. `review → done` stays the reviewer's call, recorded in `review.md`.
-- **The approval command replaces the approving feedback file.** The review page and `feedback.md` stay the channel for change requests. When a feedback file says `verdict: approve` with no change items, the agent applies nothing, prints the exact `approve.sh` command, and stops. The `.ps1` twin of `approve.sh` ships alongside the `.sh`, as for the renderer and validator.
+- **The approval command replaces the approving feedback file.** The review page and `feedback.md` stay the channel for change requests. When a feedback file says `verdict: approve` with no change items, the agent applies nothing, prints the exact approval phrase and the `approve.sh` command, and stops. The review page footer shows `approve <slug>` next to its Approve button. The `.ps1` twin of `approve.sh` ships alongside the `.sh`, as for the renderer and validator.
 - **The bar hash** covers `requirements.md`, `design.md`, `acceptance-tests.md` and the task's executable acceptance tests. `tasks.md`, `assumptions.md`, `open-questions.md` and `review.md` stay editable: they record progress, not the bar. (An assumption the human accepted that changes behavior belongs in `requirements.md`, so it is hashed.)
 - **Executable acceptance tests are part of the spec.** `spec-author` writes them while drafting (prefer end-to-end, property, differential), runs them, and records in `acceptance-tests.md` which fail today and why. Each `AT-…` maps to ≥ 1 `REQ-…`. They are approved and hashed with the spec. Their root (e.g. `/tests/acceptance/**`) is listed in `protected-paths.txt` as `[review-only]` from installation on: a per-unit deny rule would need `approve.sh` to rewrite the protected settings file on every approval, and the hash already locks the content in every session and in CI, which a deny rule doesn't (§4). Unit tests the implementer writes are not locked.
 - **Scope comes from `design.md`** § Files to change and § Documentation targets, copied into the approval record by `approve.sh`. The `scope` array in `tasks.json` and the advisory `spec-drift.sh` that reads it are retired in favour of the scope check in `check.sh record`; the hook may stay as a fast local warning reading the approval record instead.
@@ -291,6 +315,7 @@ Only cells we have verified, with dates. Everything else says *verify*.
 | OS sandbox | `/sandbox`, user settings; not on native Windows | verify | verify | verify | verify |
 | Hooks config | `.claude/settings.json` `"hooks"` | `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`, same shape as Claude Code | `.cursor/hooks.json` (`"version": 1`) | `.opencode/plugins/*.js` (JavaScript plugin, no shell hooks) | `.agents/hooks.json` |
 | Stop-style hook | `Stop`, exit 2 sends back, 10-minute timeout | verify (the kits don't use one yet) | verify | verify | verify |
+| Prompt-submit hook (by-word approval) | `UserPromptSubmit`; `prompt` in stdin; `decision: "block"` + `reason` blocks and shows `reason` to the user only; `additionalContext` reaches the model, `systemMessage` the user; fires also on scheduled tasks, `/loop`, subagent report-back and cross-session messages, with no source field (docs 2026-12-20) | `UserPromptSubmit`; block via `decision`/exit 2; whether `reason` reaches the model: verify; under `codex exec`: verify | `beforeSubmitPrompt`; `continue: false` + `user_message`; no context output (verify, docs page moved) | no rejection API in the v2 `prompt` hook: command only | no prompt event (`PreInvocation` fires per model call): command only |
 | Pre-tool hook (event) | `PreToolUse` | `PreToolUse` | `preToolUse`; `beforeShellExecution` for shell | `tool.execute.before` | `PreToolUse` |
 | Hook block | exit 2 + stderr, or `permissionDecision: deny` | same as Claude Code | exit 2, or stdout `{"permission":"deny"}` | `throw new Error(reason)` | stdout `{"decision":"deny","reason":"…"}` |
 | Project dir in a hook | `CLAUDE_PROJECT_DIR` | `.cwd` in stdin | `CURSOR_PROJECT_DIR` | `directory` in plugin context | `.workspacePaths[0]` in stdin |

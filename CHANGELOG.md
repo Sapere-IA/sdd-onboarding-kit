@@ -10,6 +10,7 @@ Work on `main` since the last release. This is not a release yet: `sdd-update` s
 
 - Kit maintenance only; nothing is installed into projects. `HANDOFF.md` and an `AGENTS.md` section let the `closing` skill keep this repository's own session memory: a handoff, open decisions, and this Unreleased section.
 - `reference/best-practices-guide.md`: the guide agreed with the research (RDD) kit after reviewing the article "Rethinking Claude Code best practices". It is the source of the planned v4.0.0 and is not installed into projects.
+- `reference/best-practices-guide.md` updated to v6, agreed with the RDD kit on 2026-12-20: approval by word. A person approves by typing `approve <slug>` in the chat and confirming with a one-time code that only they see; a prompt-submit hook runs the same approve script. It is two-step because prompt hooks also fire on prompts no human typed (scheduled tasks, loops, subagent reports, other sessions). Planned for v4.0.0 in Claude Code, Codex and Cursor.
 
 ### Migration
 
