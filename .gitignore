@@ -2,3 +2,5 @@ bugs.md
 todolist.md
 specs/kit-pr-*/
 feedback.md
+# Local link that installs the closing skill for Claude Code in this repo (see AGENTS.md)
+.claude/skills/closing

@@ -10,6 +10,7 @@
 - `CHANGELOG.md`
 - `CLAUDE.md`
 - `DOCUMENTATION.html`
+- `HANDOFF.md`
 - `LICENSE`
 - `README.html`
 - `README.md`
@@ -51,6 +52,7 @@
 - `output-project-structure.md`
 - `questions.md`
 - `reference/autonomy-policy.md`
+- `reference/best-practices-guide.md`
 - `reference/cli-vs-mcp-policy.md`
 - `reference/context-economy.md`
 - `reference/deep-review-policy.md`

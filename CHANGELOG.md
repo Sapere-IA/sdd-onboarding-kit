@@ -2,6 +2,19 @@
 
 Kit versions are tracked in `VERSION` and tagged in git (`v<version>`). Each entry lists **Changes** (what is different in the kit) and **Migration** (what `/sdd-update` must do to bring an existing install up to date). The `sdd-update` skill reads the entries between the installed version and the latest, and executes the migration steps with developer approval.
 
+## Unreleased
+
+Work on `main` since the last release. This is not a release yet: `sdd-update` skips this section, and `VERSION` stays at the last release until it is renamed.
+
+### Changes
+
+- Kit maintenance only; nothing is installed into projects. `HANDOFF.md` and an `AGENTS.md` section let the `closing` skill keep this repository's own session memory: a handoff, open decisions, and this Unreleased section.
+- `reference/best-practices-guide.md`: the guide agreed with the research (RDD) kit after reviewing the article "Rethinking Claude Code best practices". It is the source of the planned v4.0.0 and is not installed into projects.
+
+### Migration
+
+None.
+
 ## 3.2.0 — 2026-10-28
 
 ### Changes
