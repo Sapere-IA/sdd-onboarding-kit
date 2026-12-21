@@ -16,12 +16,11 @@ Session state for working **on this kit**, not for projects that install it. The
 
 ## Decisions
 
-Open:
-
-1. Git policy vs. the branch rule on `main`. `AGENTS.md` says to commit to `main` and push; GitHub has a rule "Changes must be made through a pull request", and every push this session went through only because the account can bypass it. Either drop the rule or change the policy (v4.0.0 work on a branch with a PR).
+Open: none.
 
 Settled:
 
+- 2026-12-21: The GitHub rule on `main` (changes through a pull request) stays. v4.0.0 work happens on branch `v4` until everything is done, then it is merged by PR and tagged `v4.0.0`. `AGENTS.md` git policy updated.
 - 2026-12-21: Deny rules are `Edit(<glob>)` only. In Claude Code an `Edit` rule covers every tool that writes files, and `Write(<path>)` matches nothing (docs 2026-12-21). The guide's "as `Edit`/`Write` rules" should say so; tell RDD with the next exchange. Drift between the list, the deny rules and CODEOWNERS is exit 3, because every fix touches a protected file. Only the Claude Code deny rules are checked; the other harnesses get a note. The installer generates the rules, documented in the table, with no generator script.
 - 2026-12-21: `check.sh` is a plain script (shellchecked, testable), not a template; `all` runs the project's `scripts/run-{lint,tests,build,acceptance}.sh` that exist. `done` tasks are not checked, so tasks finished before v4 need no record (the migration never backfills). `AGENTS.md`/`CLAUDE.md` changes are never "work", because `closing` updates them during task sessions.
 - 2026-12-21: `approve` and `check` ship as bash only, with no `.ps1` twins; Windows uses Git Bash or WSL, which the hooks already need. One hashing implementation (`scripts/sdd-bar.sh`) can't drift. SDD stays Python-free (unlike RDD's `approve.py`). The GUIDE wording change is proposed to RDD.
