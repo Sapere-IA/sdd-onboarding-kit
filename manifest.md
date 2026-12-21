@@ -62,11 +62,13 @@
 - `reference/memory-policy.md`
 - `reference/sdd-theory.md`
 - `reference/session-recovery.md`
+- `scripts/approve.sh`
 - `scripts/init.sh`
 - `scripts/render-spec.ps1`
 - `scripts/render-spec.sh`
 - `scripts/run-lint.sh.template`
 - `scripts/run-tests.sh.template`
+- `scripts/sdd-bar.sh`
 - `scripts/update-manifest.sh`
 - `scripts/validate-sdd-structure.ps1`
 - `scripts/validate-sdd-structure.sh`

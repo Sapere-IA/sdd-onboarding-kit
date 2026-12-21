@@ -63,7 +63,7 @@ Unit tests on `recent()` for AT1, AT2, EDGE-001 and EDGE-002; a parser test for 
 
 ## Documentation targets
 
-`README.md` — the `notes` command table.
+- `README.md` — the `notes` command table.
 
 ## Risks and rollback
 

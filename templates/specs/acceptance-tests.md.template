@@ -11,7 +11,7 @@ created: {{CREATED_DATE}}
 
 <!-- Observable behavior that must hold for acceptance; every requirement gets ≥ 1 test. Never invent behavior — unresolved behavior goes to open-questions.md. -->
 
-- Style: `{{TESTING_STYLE}}` · Command: `{{TEST_COMMAND}}` · Location: `{{TEST_LOCATIONS}}`
+- Style: `{{TESTING_STYLE}}` · Command: `{{TEST_COMMAND}}`
 
 ## Acceptance tests
 
@@ -25,6 +25,12 @@ created: {{CREATED_DATE}}
 - **When:** {{ACTION}}
 - **Then:** {{EXPECTED_RESULT}}
 :::
+
+## Executable tests
+
+<!-- One line per file or directory (`dir/`) holding this task's executable acceptance tests: - `path`. They are approved and hashed with the spec, so they can't change after approval without a new one. "None." only when no test can be automated. -->
+
+- `{{ACCEPTANCE_TEST_PATH}}`
 
 ## Manual checks
 

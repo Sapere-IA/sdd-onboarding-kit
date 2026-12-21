@@ -11,6 +11,7 @@ specs/<feature-slug>/
 ├── acceptance-tests.md    # when acceptance tests are drafted
 ├── assumptions.md         # when assumptions were made
 ├── open-questions.md      # when questions are unresolved
+├── approval.json          # approval records, written only by scripts/approve.sh
 ├── spec.html              # rendered page (gitignored)
 └── feedback.md            # developer feedback (gitignored), deleted once applied
 ```
@@ -64,6 +65,17 @@ Apply it:
    - `## General` → apply like a `comment`.
 3. Never edit the HTML. Re-render, delete the feedback file, and summarize what changed in ≤ 5 lines.
 4. `verdict: approve` with no `change`/`reject` items is the developer's approval of the spec — record it per `task-state-machine.md`. If the feedback also changed the spec, the approval does not carry over: re-render and ask for approval of the revised spec.
+
+## The bar, scope and approval record
+
+The **bar** is what the human approves: `requirements.md`, `design.md`, `acceptance-tests.md`, and every file under the paths listed in `acceptance-tests.md` § Executable tests. `tasks.md`, `assumptions.md`, `open-questions.md` and `review.md` stay editable after approval.
+
+Two sections are read by scripts, so keep them in this form:
+
+- `design.md` § Files to change: the first cell of each row is the path in backticks: a file, `dir/` for everything below it, or a glob with `*` within one segment. Rows whose Change starts with "Do not change" are not in scope.
+- `design.md` § Documentation targets and `acceptance-tests.md` § Executable tests: `None.`, or one line per path: ``- `path` — what``.
+
+The human approves with `approve <slug>` in the chat (where the approval hook is installed) or by running `scripts/approve.sh <slug>`. Either way the script appends a record to `approval.json`: a JSON list of `{kind, unit, gate, approver, approved_at, via, hashes, scope}`. The hashes are taken over normalized text (CRLF → LF, trailing whitespace stripped per line, SHA-256). The scope is the Files to change and Documentation targets paths. Agents never write or edit `approval.json`. Changing the bar after approval invalidates the record, and the change needs a new approval. Rules: `scripts/sdd-bar.sh`.
 
 ## Ownership and no-duplication rule
 

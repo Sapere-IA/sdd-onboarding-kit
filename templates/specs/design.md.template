@@ -34,7 +34,7 @@ TODO: the chosen approach in ≤ 3 sentences. Reference requirements by ID (REQ-
 
 ## Files to change
 
-<!-- Include files that must not change ("Do not change"). Name project-map areas in Reason when a map exists; if the change makes the map stale, add a closing task. -->
+<!-- First column: the path in backticks — a file, `dir/` (everything below) or a glob (`*` within one segment). These rows and the Documentation targets become the approved scope; the work may change nothing else. Include files that must not change (Change: "Do not change"; they are not in scope). Name project-map areas in Reason when a map exists; if the change makes the map stale, add a closing task. -->
 
 | File | Change | Reason |
 | --- | --- | --- |
@@ -68,7 +68,9 @@ TODO.
 
 ## Documentation targets
 
-None expected.
+<!-- "None." or one line per target: - `path` — what changes. The paths join the approved scope. -->
+
+None.
 
 ## Risks and rollback
 

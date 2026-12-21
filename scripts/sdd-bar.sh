@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# sdd-bar.sh — the one implementation of "what the human approves" for a task.
+#
+# Sourced by scripts/approve.sh, scripts/check.sh and the approve-by-word hook,
+# so the hashing and scope rules exist once. Not run on its own. Protected path:
+# changing it changes what passes.
+#
+# The bar of task <slug> (spec folder specs/<slug>/):
+#   - specs/<slug>/requirements.md, design.md, acceptance-tests.md (whole files);
+#   - every file under each path listed in acceptance-tests.md § Executable tests.
+# Hash: UTF-8 text, CRLF -> LF, trailing whitespace stripped per line, every
+# line LF-terminated, then SHA-256 (lowercase hex). Keys are repo-relative paths.
+# Scope: design.md § Files to change (first-column paths, except rows whose
+# Change starts with "Do not change") plus § Documentation targets (the first
+# path of each line), as root-anchored globs: leading "/", "*" within one
+# segment, "/**" only as a trailing "everything below", a trailing "/" = "/**".
+#
+# Requires bash 3.2+, awk, find, sort and one of sha256sum, shasum, openssl.
+
+SDD_BAR_DOCS="requirements.md design.md acceptance-tests.md"
+
+sdd_err() { printf '%s\n' "$*" >&2; }
+
+# Print the normalized form of a file on stdout.
+sdd_normalize() {
+  LC_ALL=C awk '{ sub(/[ \t\r\f\v]+$/, ""); print }' "$1"
+}
+
+sdd_sha256_stdin() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum | awk '{ print $1 }'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 | awk '{ print $1 }'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 | awk '{ print $NF }'
+  else
+    sdd_err "sdd-bar: no SHA-256 tool found (sha256sum, shasum or openssl)."
+    return 1
+  fi
+}
+
+sdd_hash_file() {
+  sdd_normalize "$1" | sdd_sha256_stdin
+}
+
+# Print the body of section "## <title>" of a markdown file, HTML comments removed.
+sdd_section() {
+  local file="$1" title="$2"
+  LC_ALL=C awk -v want="## $title" '
+    BEGIN { in_sec = 0; in_com = 0 }
+    {
+      line = $0
+      sub(/[ \t\r]+$/, "", line)
+      if (line ~ /^## /) { in_sec = (line == want); next }
+      if (!in_sec) next
+      out = ""
+      while (length(line) > 0) {
+        if (in_com) {
+          e = index(line, "-->")
+          if (e == 0) { line = ""; break }
+          line = substr(line, e + 3); in_com = 0
+        } else {
+          s = index(line, "<!--")
+          if (s == 0) { out = out line; line = ""; break }
+          out = out substr(line, 1, s - 1); line = substr(line, s + 4); in_com = 1
+        }
+      }
+      print out
+    }' "$file"
+}
+
+# Normalize one path from a spec into a root-anchored glob, or fail.
+sdd_glob() {
+  local p="$1"
+  p="${p#./}"
+  case "$p" in /*) ;; *) p="/$p" ;; esac
+  case "$p" in */) p="${p}**" ;; esac
+  case "$p" in
+    *'!'*|*'['*|*'{'*|*' '*|*'..'*) sdd_err "unsupported path pattern: $1"; return 1 ;;
+  esac
+  local rest="${p%/\*\*}"
+  case "$rest" in *'**'*) sdd_err "'**' is allowed only as a trailing '/**': $1"; return 1 ;; esac
+  printf '%s\n' "$p"
+}
+
+# Print the scope globs of a task, one per line. Fails on a row it cannot read.
+sdd_scope() {
+  local design="$1" rows docs bad
+  rows=$(sdd_section "$design" "Files to change" | LC_ALL=C awk -F'|' '
+    /^[ \t]*\|/ {
+      n++
+      if (n == 1) next                              # header row
+      if ($2 ~ /^[ \t:-]*$/ && $3 ~ /^[ \t:-]*$/) next  # separator row
+      change = $3; gsub(/^[ \t]+|[ \t]+$/, "", change)
+      if (tolower(change) ~ /^do not change/) next
+      cell = $2; found = 0
+      while (match(cell, /`[^`]+`/)) {
+        print substr(cell, RSTART + 1, RLENGTH - 2); found = 1
+        cell = substr(cell, RSTART + RLENGTH)
+      }
+      if (!found) { gsub(/^[ \t]+|[ \t]+$/, "", $2); print "!BAD " $2 }
+    }')
+  docs=$(sdd_section "$design" "Documentation targets" | LC_ALL=C awk '
+    /^[ \t]*$/ { next }
+    { line = $0; sub(/^[ \t]*([-*][ \t]+)?/, "", line) }
+    tolower(line) ~ /^none( expected)?\.?$/ { next }
+    line ~ /^`[^`]+`/ { match(line, /`[^`]+`/); print substr(line, RSTART + 1, RLENGTH - 2); next }
+    { print "!BAD " line }')
+  bad=$(printf '%s\n%s\n' "$rows" "$docs" | grep '^!BAD ' || true)
+  if [ -n "$bad" ]; then
+    sdd_err "$design: these lines name no path in backticks:"
+    printf '%s\n' "$bad" | sed 's/^!BAD /  /' >&2
+    sdd_err "Each Files to change row starts with \`path\`; each Documentation targets line is \`path\` — what, or None."
+    return 1
+  fi
+  printf '%s\n%s\n' "$rows" "$docs" | while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    sdd_glob "$p" || exit 1
+  done | LC_ALL=C sort -u
+  return "${PIPESTATUS[0]}"
+}
+
+# Print the executable acceptance-test paths listed in acceptance-tests.md.
+sdd_test_paths() {
+  sdd_section "$1" "Executable tests" | LC_ALL=C awk '
+    /^[ \t]*$/ { next }
+    { line = $0; sub(/^[ \t]*([-*][ \t]+)?/, "", line) }
+    tolower(line) ~ /^none\.?$/ { next }
+    line ~ /^`[^`]+`/ { match(line, /`[^`]+`/); p = substr(line, RSTART + 1, RLENGTH - 2); sub(/^\.?\//, "", p); print p; next }
+    { print "!BAD " line }'
+}
+
+# Print "<repo-relative path>\t<sha256>" for every bar file of a task that
+# exists, sorted by path. Fails on a listed test path that does not exist.
+# Print the bar files of a task, one per line, unsorted.
+sdd_bar_files() {
+  local dir="specs/$1" at="specs/$1/acceptance-tests.md" f p
+  for f in $SDD_BAR_DOCS; do
+    if [ -f "$dir/$f" ]; then printf '%s\n' "$dir/$f"; fi
+  done
+  [ -f "$at" ] || return 0
+  sdd_test_paths "$at" | while IFS= read -r p; do
+    if [ "${p#!BAD }" != "$p" ]; then
+      sdd_err "$at § Executable tests: no path in backticks: ${p#!BAD }"; exit 1
+    fi
+    p="${p%/}"
+    if [ -d "$p" ]; then find "$p" -type f
+    elif [ -f "$p" ]; then printf '%s\n' "$p"
+    else sdd_err "$at § Executable tests: not found: $p"; exit 1
+    fi
+  done
+}
+
+sdd_bar_hashes() {
+  local f list
+  list=$(sdd_bar_files "$1") || return 1
+  printf '%s\n' "$list" | LC_ALL=C sort -u | while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    printf '%s\t%s\n' "$f" "$(sdd_hash_file "$f")"
+  done
+}
