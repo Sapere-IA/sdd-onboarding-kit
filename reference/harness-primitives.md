@@ -62,6 +62,36 @@ Hooks are deterministic checks the harness runs around tool calls. Prompts and s
 - OpenCode has no shell hooks; a tiny JavaScript plugin shells out to the same script (snippet provided).
 - **Fallback when a harness has no hooks:** nothing is installed; the rules stay instruction-level in `AGENTS.md` and the skill. This is already the kit's default posture (hooks are opt-in), so the workflow is unchanged, only its enforcement is advisory.
 
+## Protected paths and deny rules
+
+`scripts/protected-paths.txt` (from `scripts/protected-paths.txt.template`) names the files that decide what passes. It lives under `scripts/`, not the harness directory, because one project can be installed for several harnesses. The installer generates two things from it:
+
+- **Deny rules**, one per entry that has no `[review-only]` tag, written into every installed harness. Each harness also gets the fixed rules below the table.
+- **CODEOWNERS**, one line per entry, `[review-only]` entries included (`templates/github/CODEOWNERS.template`).
+
+`scripts/check.sh record` reports a drift as blocked on a human (exit 3), because every fix touches a protected file. It checks the list's format, the CODEOWNERS lines, and the deny rules of the harnesses whose rules are verified below. For the others it prints a note.
+
+| | Claude Code | Codex CLI | Cursor | OpenCode | Antigravity |
+| --- | --- | --- | --- | --- | --- |
+| Entries for the harness block of the list | `/.claude/settings.json`, `/.claude/hooks/**`, `/.claude/skills/sdd-workflow/review-checklist.md` | `/.codex/config.toml`, `/.codex/hooks.json`, `/.codex/hooks/**`, `/.agents/skills/sdd-workflow/review-checklist.md` | `/.cursor/hooks.json`, `/.cursor/hooks/**`, `/.cursor/skills/sdd-workflow/review-checklist.md` | `/opencode.json`, `/.opencode/plugins/**`, `/.opencode/skills/sdd-workflow/review-checklist.md` | `/.agents/hooks.json`, `/.agents/hooks/**`, `/.agents/skills/sdd-workflow/review-checklist.md` |
+| Where deny rules live | `permissions.deny` in `.claude/settings.json` (`templates/.claude/settings.json.template`) | verify (sandbox modes; command rules under `.codex/rules/`) | verify (`permissions.deny` in `.cursor/cli.json`) | verify (`permission.edit` / `permission.bash` patterns in `opencode.json`) | verify |
+| Path rule for entry `<glob>` | `Edit(<glob>)`: a leading `/` is anchored at the project root, and one `Edit` rule covers every built-in tool that writes files; `Write(<path>)` matches nothing | verify | verify (`Write(<glob>)`) | verify | verify |
+| Command rule | `Bash(<pattern>)`, `*` anywhere; any subcommand of a compound command that matches is denied | verify | verify (`Shell(<pattern>)`) | verify | verify |
+| Read rule for a secret file | `Read(<path>)` (also blocks writing it) | verify | verify | verify | verify |
+| Checked by `check.sh record` | yes | no | no | no | no |
+
+Claude Code row verified against `code.claude.com/docs` (permissions, settings) on 2026-12-21. Project deny rules apply as soon as the file is saved, before the folder is trusted. **Re-verify a "verify" cell against the installed version before writing it.** If a harness has no path-level deny rule, write nothing for it and record "deny rules: not available in `<harness>`" in `decisions/answers.md`. CODEOWNERS and the record check still apply.
+
+Every installed harness also gets these fixed rules, written in its command-rule and read-rule form:
+
+- Discarding uncommitted work: `git * --hard*`, `git checkout -- *`, `git clean *`, `git restore *`, `git stash drop*`.
+- Merging: `gh pr merge*`, or the host's equivalent. Also the project's publish, deploy and data-deleting commands, which the installer asks for.
+- Every entry point of the approve command, as text that an interpreter prefix can't bypass: `*approve.sh*`. The record check requires this rule whenever `/scripts/approve.sh` is in the list.
+- The harness's own local settings file, which is gitignored and so has no CODEOWNERS line: `Edit(/.claude/settings.local.json)` in Claude Code.
+- `Read` rules for every gitignored file that holds a secret (`.env`, `.env.*` except checked-in examples, key files), and for data the project marks sensitive. Never list these in `protected-paths.txt`.
+
+All of these match command text only: `sh -c`, aliases and cloud sessions without the settings file can get around them. They guard against accidents. The record check, CODEOWNERS and the branch rules are the real boundary.
+
 ## MCP servers
 
 MCP servers connect the agent to external systems (issue trackers, GitHub, docs, browsers). The **server definitions are the same** everywhere (command, args, env, or URL); only the configuration file differs (see the table). The kit's `mcps/*.md` notes describe what to configure; the installing agent writes it into the harness's file. MCPs stay optional and off by default; the browser-tester agent scopes Playwright to itself where the harness supports per-agent MCP declarations (Claude Code, Codex), otherwise it is configured project-wide with the same permission rules.

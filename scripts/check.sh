@@ -6,6 +6,8 @@
 #
 #   record (default)  the kit's own checks; never runs project code:
 #     - structure (scripts/validate-sdd-structure.sh, when installed);
+#     - scripts/protected-paths.txt is well formed, and its deny rules
+#       (.claude/settings.json) and CODEOWNERS lines are all present;
 #     - every task with work, or approved and not done, has an approval record
 #       in specs/<slug>/approval.json, and its spec still matches the hashes;
 #     - changed files stay inside the approved scope of the tasks they belong to;
@@ -30,7 +32,7 @@
 #   paths listed in any acceptance-tests.md § Executable tests.
 #
 # Exit: 0 pass · 1 a failure the agent can fix · 3 blocked on a human (no
-# approval, or the spec changed after approval). 3 wins over 1; both lists
+# approval, the spec changed after approval, or a protected file needs a fix). 3 wins over 1; both lists
 # are printed. Requires bash, git and jq; shares its rules with
 # scripts/approve.sh through scripts/sdd-bar.sh. Protected path.
 
@@ -91,6 +93,62 @@ if [ -f scripts/validate-sdd-structure.sh ]; then
   if ! out=$(SDD_HARNESS_DIR="${harness:-.claude}" SDD_SKILLS_DIR="${skills:-${harness:-.claude}/skills}" \
       SDD_SKIP_APPROVAL_CHECK=1 SDD_PROJECT_DIR="$root" bash scripts/validate-sdd-structure.sh 2>&1); then
     fix "structure: $(printf '%s' "$out" | tr '\n' ' ')"
+  fi
+fi
+
+# ---- protected paths: the list, its deny rules and CODEOWNERS agree ----
+# Every fix here touches a protected file, which the agent cannot edit: exit 3.
+PROT=""
+if [ -f scripts/protected-paths.txt ]; then
+  if ! PROT=$(sdd_protected scripts/protected-paths.txt 2>&1); then
+    human "scripts/protected-paths.txt has lines outside the shared format: $(printf '%s' "$PROT" | tr '\n' ' ')"
+    PROT=""
+  fi
+else
+  note "no scripts/protected-paths.txt: no deny rules or CODEOWNERS to keep in sync."
+fi
+if [ -n "$PROT" ]; then
+  # Claude Code, the one harness whose deny rules are verified (reference/harness-primitives.md).
+  if [ -f .claude/settings.json ]; then
+    if ! deny=$(jq -r '(.permissions.deny // [])[]' .claude/settings.json 2>/dev/null | tr -d '\r'); then
+      human ".claude/settings.json is not valid JSON."
+    else
+      miss="" extra=""
+      while IFS=$'\t' read -r g kind; do
+        [ -n "$g" ] || continue
+        if [ "$kind" = "deny" ]; then
+          printf '%s\n' "$deny" | grep -qxF "$(sdd_deny_rule "$g")" || miss="$miss $(sdd_deny_rule "$g")"
+        else
+          printf '%s\n' "$deny" | grep -qxF "$(sdd_deny_rule "$g")" && extra="$extra $(sdd_deny_rule "$g")"
+        fi
+      done <<EOF
+$PROT
+EOF
+      if printf '%s' "$PROT" | grep -q '^/scripts/approve\.sh'$'\t'; then
+        printf '%s\n' "$deny" | grep -qxF 'Bash(*approve.sh*)' || miss="$miss Bash(*approve.sh*)"
+      fi
+      [ -z "$miss" ] || human ".claude/settings.json permissions.deny lacks rules for scripts/protected-paths.txt:$miss"
+      [ -z "$extra" ] || human ".claude/settings.json denies [review-only] paths, which agents must write before approval; remove:$extra"
+    fi
+  fi
+  for d in .codex .cursor .opencode .agents; do
+    [ -d "$d" ] && note "$d: deny rules are not checked for this harness yet (verify them by hand)."
+  done
+  owners=""
+  for f in .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS .gitlab/CODEOWNERS; do
+    if [ -f "$f" ]; then owners="$f"; break; fi
+  done
+  if [ -z "$owners" ]; then
+    note "no CODEOWNERS file: changes to protected paths need no code-owner review."
+  else
+    miss=""
+    while IFS=$'\t' read -r g _; do
+      [ -n "$g" ] || continue
+      awk -v g="$g" '{ sub(/\r$/, "") } $1 == g && NF >= 2 && $2 !~ /^#/ { found = 1 } END { exit !found }' "$owners" || miss="$miss $g"
+    done <<EOF
+$PROT
+EOF
+    [ -z "$miss" ] || human "$owners has no owner line for these scripts/protected-paths.txt entries:$miss"
   fi
 fi
 
@@ -253,10 +311,7 @@ if [ -n "$WORK" ]; then
       note "this change names no task (no 'Unit:' trailer, and the branch names none); it is checked as non-SDD work."
     fi
   elif [ -n "$(printf '%s' "$SCOPE" | tr -d '[:space:]')" ]; then
-    PROTECTED=""
-    if $PRE_AUTH_WIDE && [ -f scripts/protected-paths.txt ]; then
-      PROTECTED=$(sed -e 's/#.*//' -e 's/[[:space:]]*$//' scripts/protected-paths.txt | grep -v '\[review-only\]$' | sed '/^$/d')
-    fi
+    PROTECTED=$(printf '%s' "$PROT" | awk -F'\t' '$2 == "deny" { print $1 }')
     NARROW=$(printf '%s\n' "$SCOPE" | grep -vxF '/**' || true)
     OUT=""
     while IFS= read -r f; do

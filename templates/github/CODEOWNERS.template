@@ -1,0 +1,12 @@
+# CODEOWNERS — generated from scripts/protected-paths.txt; edit the list, then this file.
+#
+# Every entry of the list, [review-only] ones included, gets one line here with
+# the same pattern; `scripts/check.sh record` fails when one is missing. The
+# owners review every change to the files that decide what passes, including
+# approval records and kit updates.
+#
+# Location: .github/CODEOWNERS (GitHub), CODEOWNERS or .gitlab/CODEOWNERS
+# (GitLab). Code-owner review takes effect only once the branch rules require
+# it (see the branch-protection checklist the installer printed).
+
+{{PROTECTED_PATHS_CODEOWNERS_LINES}}

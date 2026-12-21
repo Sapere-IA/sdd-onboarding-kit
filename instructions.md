@@ -181,7 +181,9 @@ After the developer answers, create or update the following in the target reposi
 │   └── <decision-log files, if the decision-log pack is selected>
 ├── tasks.json
 ├── history.md
+├── <CODEOWNERS, if the developer chose a code host — .github/CODEOWNERS, CODEOWNERS or .gitlab/CODEOWNERS>
 └── scripts/
+    ├── protected-paths.txt          # the files that decide what passes; deny rules and CODEOWNERS come from it
     ├── init.sh
     ├── run-tests.sh
     ├── run-lint.sh
@@ -419,6 +421,24 @@ Prefer hooks for deterministic constraints such as:
 - preventing dangerous shell commands;
 - validating task state transitions.
 
+### Protected paths and deny rules
+
+Write `scripts/protected-paths.txt` from `scripts/protected-paths.txt.template`:
+
+- Fill `{{HARNESS_PROTECTED_PATHS}}` with the block of every installed harness (`reference/harness-primitives.md`, "Protected paths and deny rules"). If hook scripts went into `scripts/` instead of `<harness-dir>/hooks/`, list them one by one.
+- Fill `{{CODEOWNERS_PATH}}` and `{{CI_WORKFLOW_PATH}}`, or delete a line the project does not have.
+- Fill `{{ACCEPTANCE_TEST_ROOT}}` with the acceptance-test root (`questions.md` §7) and keep its `[review-only]` tag.
+- Append the extra paths from `questions.md` §11, in the same format. Never list secret files.
+
+Then generate, from that list:
+
+1. **CODEOWNERS**, when the developer chose a code host (`questions.md` §11). Use `templates/github/CODEOWNERS.template`: one line per entry, the pattern unchanged, followed by the owners.
+2. **Deny rules for every installed harness**, as in the table: one path rule per entry without `[review-only]`, plus the fixed rules (discard, merge, publish/deploy, approve, local settings, secret reads). For Claude Code, start from `templates/.claude/settings.json.template`, whose `deny` list holds the defaults. Write a "verify" cell only after checking it against the installed version. Otherwise record "deny rules: not available in `<harness>`".
+
+**Write the deny rules last, in one edit per harness file, after every other file of the installation.** They take effect at once and would block the rest of the installation: the hook scripts, the settings file, and `scripts/check.sh` itself. Ask the developer first (`questions.md` §11.5). If they decline, record it in `decisions/answers.md`. `check.sh record` then reports the missing rules as blocked on a human until someone adds them.
+
+Phase 5 confirms the result: `scripts/check.sh record` must report no protected-paths drift.
+
 ### MCPs
 
 Do not configure MCPs silently.
@@ -446,7 +466,8 @@ After writing files:
 9. Verify the installed harness is self-contained: no installed file links a kit-relative policy path. Grep `AGENTS.md`, `<harness-dir>/`, and `specs/` for `reference/` or `mcps/playwright-policy.md` references that are not prefixed with `<harness-dir>/` — every such link must resolve to a file vendored under `<harness-dir>/reference/` (see "Referenced policy files"). The harness must not depend on `sdd-onboarding-kit/` remaining in the repository.
 10. Verify the renderer works: run `sh scripts/render-spec.sh` against a template-instantiated sample spec folder (or the first real spec) and confirm `specs/<feature-slug>/spec.html` is produced without errors (Windows without `sh`: `scripts/render-spec.ps1`); confirm the `.gitignore` entries for rendered HTML and `specs/**/feedback.md` exist (unless the developer chose to commit rendered HTML).
 11. Verify `<harness-dir>/sdd-kit-manifest.json` exists, parses as JSON, records the kit version and the `harness` block, and covers the installed files (including copies in additional harness directories); verify `<harness-dir>/skills/sdd-update/SKILL.md` exists with no unresolved placeholders, and that `<harness-dir>/skills/bro/SKILL.md` and `<harness-dir>/skills/closing/SKILL.md` exist.
-12. Run the structure validator with the harness directory set when it is not `.claude`: `SDD_HARNESS_DIR=<harness-dir> scripts/validate-sdd-structure.sh` (the PowerShell port takes the same variable). Verify that no installed file names a harness the project does not use, and that no installed file (other than per-harness tables) assumes one harness's commands.
+12. Run `scripts/check.sh record` and confirm it reports nothing about `scripts/protected-paths.txt`, deny rules or CODEOWNERS. A declined deny-rule step shows up here as blocked on a human; that is expected and recorded.
+13. Run the structure validator with the harness directory set when it is not `.claude`: `SDD_HARNESS_DIR=<harness-dir> scripts/validate-sdd-structure.sh` (the PowerShell port takes the same variable). Verify that no installed file names a harness the project does not use, and that no installed file (other than per-harness tables) assumes one harness's commands.
 
 ## Phase 6 — Final onboarding summary
 

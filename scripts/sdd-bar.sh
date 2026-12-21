@@ -170,6 +170,45 @@ sdd_glob_regex() {
   printf '^%s%s$' "$g" "$tail"
 }
 
+# Print the entries of a protected-paths list (default scripts/protected-paths.txt)
+# as "<glob>\t<deny|review-only>", one per line. Fails, naming every bad line,
+# when a line leaves the format all readers share: leading "/", no whitespace,
+# no "!", "?", "[", "{{", and "**" only as a trailing "/**".
+sdd_protected() {
+  local file="${1:-scripts/protected-paths.txt}" line n=0 kind bad=0 out=""
+  [ -f "$file" ] || { sdd_err "$file not found."; return 1; }
+  while IFS= read -r line || [ -n "$line" ]; do
+    n=$((n + 1))
+    line=$(printf '%s' "${line%%#*}" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+    [ -n "$line" ] || continue
+    kind=deny
+    case "$line" in
+      *' [review-only]') kind=review-only; line=$(printf '%s' "${line% \[review-only\]}" | sed 's/[[:space:]]*$//') ;;
+    esac
+    case "$line" in
+      /*) ;;
+      *) sdd_err "$file:$n: '$line' must start with '/' (root-anchored)."; bad=1; continue ;;
+    esac
+    case "$line" in
+      *[[:space:]]*|*'!'*|*'?'*|*'['*|*'{{'*)
+        sdd_err "$file:$n: '$line' uses whitespace, '!', '?', '[' or a placeholder."; bad=1; continue ;;
+    esac
+    if printf '%s' "${line%/\*\*}" | grep -q '\*\*'; then
+      sdd_err "$file:$n: '$line': '**' is allowed only as a trailing '/**'."; bad=1; continue
+    fi
+    out="$out$line"$'\t'"$kind"$'\n'
+  done < "$file"
+  [ "$bad" -eq 0 ] || return 1
+  printf '%s' "$out"
+}
+
+# Print the deny rule for a protected glob in the reference layout's settings
+# file: "Edit(<glob>)". In a project settings file "/path" is anchored at the
+# project root, and an Edit rule covers every built-in tool that writes files
+# (a "Write(path)" rule matches nothing). Other harnesses: see
+# reference/harness-primitives.md, "Protected paths and deny rules".
+sdd_deny_rule() { printf 'Edit(%s)' "$1"; }
+
 # True when repo-relative path $1 matches any glob in the newline list $2.
 sdd_path_in() {
   local f="/${1#/}" g re

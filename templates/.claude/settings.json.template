@@ -2,6 +2,23 @@
   "hooks": {},
   "permissions": {
     "allow": [],
-    "deny": []
+    "deny": [
+      "Edit(/scripts/check.sh)",
+      "Edit(/scripts/approve.sh)",
+      "Edit(/scripts/sdd-bar.sh)",
+      "Edit(/scripts/protected-paths.txt)",
+      "Edit(/specs/*/approval.json)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/skills/sdd-workflow/review-checklist.md)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git clean *)",
+      "Bash(git restore *)",
+      "Bash(git stash drop*)",
+      "Bash(gh pr merge*)",
+      "Bash(*approve.sh*)"
+    ]
   }
 }

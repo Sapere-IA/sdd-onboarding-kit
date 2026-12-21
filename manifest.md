@@ -66,6 +66,7 @@
 - `scripts/approve.sh`
 - `scripts/check.sh`
 - `scripts/init.sh`
+- `scripts/protected-paths.txt.template`
 - `scripts/render-spec.ps1`
 - `scripts/render-spec.sh`
 - `scripts/run-lint.sh.template`
@@ -117,6 +118,7 @@
 - `templates/git/commit-message.template`
 - `templates/git/pr-description.md.template`
 - `templates/git/release-note.md.template`
+- `templates/github/CODEOWNERS.template`
 - `templates/history.md.template`
 - `templates/memory/failure-learning-entry.md`
 - `templates/project-map.md.template`

@@ -193,11 +193,15 @@ Questions:
 
 ## 11. Protected files and boundaries
 
-1. Are there files the agent must not edit?
-2. Are there directories that require explicit approval before changes?
-3. Are migrations, infrastructure, secrets or deployment configs protected?
-4. Should generated files be excluded from SDD review?
-5. Should the agent avoid modifying public APIs without explicit approval?
+`scripts/protected-paths.txt` already lists the files that decide what passes: the check, the approve command, approval records, hook scripts, harness settings, review instructions, CODEOWNERS, the CI workflow, and the acceptance-test root (as `[review-only]`). Deny rules and CODEOWNERS are generated from it (`reference/harness-primitives.md`, "Protected paths and deny rules").
+
+1. Which other files must the agent never edit? These are added to the list, which gives them a deny rule and a CODEOWNERS line. Typical: migrations, infrastructure, deployment configs.
+2. Which gitignored files hold secrets? They get `Read` deny rules only and stay off the list.
+3. Which commands publish, deploy or delete data? They get command deny rules, next to the fixed discard, merge and approve rules.
+4. Code host for CODEOWNERS: GitHub (`.github/CODEOWNERS`), GitLab (`CODEOWNERS` or `.gitlab/CODEOWNERS`), another host, or none? Who are the owners (users or teams)?
+5. May the installer write the deny rules now? They are written last and take effect immediately. (Default: yes, for the harnesses whose rule format is verified.)
+6. Should generated files be excluded from SDD review?
+7. Should the agent avoid modifying public APIs without explicit approval?
 
 ## 12. Documentation and history
 
