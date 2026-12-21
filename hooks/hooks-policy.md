@@ -88,7 +88,7 @@ Observes and suggests. Never blocks a tool call, never writes project files or m
 
 ### Blocking
 
-Can stop a tool call (non-zero exit or a deny decision). Writes nothing. Enable once the team trusts the rule; prefer starting the same script in its warn mode where one exists.
+Can stop a tool call or the agent's stop (non-zero exit or a deny decision). Writes nothing, with one exception: a retry counter in the temp directory (`on-stop.sh` writes `${TMPDIR:-/tmp}/sdd-check-<session_id>.tries`), which is hook bookkeeping, not project state. Enable once the team trusts the rule; prefer starting the same script in its warn mode where one exists.
 
 ### Mutating
 
@@ -106,13 +106,14 @@ All of these are **examples, disabled by default**. None is enabled by installin
 
 | Hook | Class | Notes |
 |---|---|---|
-| `block-implementation-before-approval.sh` | Blocking | Denies before approval; spec/harness files always allowed. |
+| `block-implementation-before-approval.sh` | Blocking | Denies implementation edits until an active task has an approval record (`approval.json`); spec/harness files always allowed. |
 | `run-tests-after-edit.sh` | Advisory | Runs the configured test command after edits; never blocks. |
 | `validate-spec-before-status-change.sh` | Blocking | Blocks `spec_ready` without the three core spec files. |
 | `failure-learning/suggest-failure-learning.sh` | Advisory | Suggests the failure-learning skill; never writes memory. |
 | `pre-compact-capture/` | Advisory | Reminds before compaction that durable state belongs in artifacts; never blocks, never writes. |
 | `targeted-validation/` | Advisory | Suggests (default) or runs targeted checks for changed files; never blocks. |
 | `spec-drift/` | Blocking (opt-in) / Advisory (default) | `DRIFT_MODE=warn` warns; `DRIFT_MODE=block` blocks edits outside the approved task scope. |
+| `on-stop.sh` | Blocking | Runs `scripts/check.sh` at Stop (`record`; `all` remotely or when opted in); exit 2 on agent-fixable failures, at most 3 times per session; writes only its temp retry counter. |
 
 ## Project-specific requirement
 

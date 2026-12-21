@@ -3,19 +3,21 @@ set -euo pipefail
 
 # Example hook script (PreToolUse on file edits; exit 2 blocks).
 # Adapt this script to the project's real task storage and source directories.
-# This script assumes local tasks.json and blocks edits to implementation files
-# when there is an active SDD task without human approval.
-# Edits to spec files (specs/, tasks.json, history.md, etc.) are always allowed.
+# Approval is a record in specs/<slug>/approval.json, written only by a human
+# with scripts/approve.sh. Implementation edits are allowed when a task marked
+# human_approved or in_progress in tasks.json has such a record; they are
+# blocked when SDD tasks are waiting for approval, or claim approval without a
+# record. Edits to spec files (specs/, tasks.json, history.md, etc.) are always
+# allowed. Whether the record still matches the spec, and the scope, are
+# checked by scripts/check.sh (Stop hook and CI).
 #
 # Harness-neutral: works from the hook payload of Claude Code, Codex, Cursor
 # and Antigravity, or with the file path as the first argument / SDD_HOOK_FILE.
 #
 # KNOWN LIMITATION (deliberate, to keep the example simple): the guard is
-# project-wide, not per-task. If ANY sdd:true task is pending/spec_draft/
-# spec_ready, ALL implementation edits are blocked — including work on a
-# different, already-approved task. If your team runs several SDD tasks in
-# parallel, adapt the jq filter to scope the check to the task being worked on
-# (e.g. by branch name or an ACTIVE_TASK env var).
+# project-wide, not per-task. One approved active task opens implementation
+# edits for the whole project; check.sh's scope check is what ties each change
+# to its task.
 
 # ---- SDD hook adapter (identical in every kit hook; contract: hooks/hooks-policy.md) ----
 # Reads the harness payload from stdin (Claude Code, Codex, Cursor and Antigravity shapes) or from
@@ -103,10 +105,20 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 0
 fi
 
-ACTIVE_UNAPPROVED=$(jq '[.tasks[]? | select(.sdd == true and (.status == "pending" or .status == "spec_draft" or .status == "spec_ready"))] | length' "$TASKS_FILE")
+# Spec folders of active tasks (human_approved / in_progress).
+ACTIVE_DIRS=$(jq -r '.tasks[]? | select(.sdd != false and (.status == "human_approved" or .status == "in_progress"))
+  | (.spec_path // ("specs/" + (.slug // ""))) | sub("/+$"; "")' "$TASKS_FILE" 2>/dev/null | tr -d '\r' || true)
+while IFS= read -r dir; do
+  [[ -n "$dir" ]] || continue
+  if jq -e 'type == "array" and length > 0' "$sdd_project_dir/$dir/approval.json" >/dev/null 2>&1; then
+    exit 0
+  fi
+done <<< "$ACTIVE_DIRS"
 
-if [[ "$ACTIVE_UNAPPROVED" -gt 0 ]]; then
-  sdd_block "Blocked by SDD policy: there is an SDD task awaiting spec approval. File attempted: ${FILE_PATH:-unknown}. Only spec files (specs/, tasks.json, history.md, the harness directory) are allowed until status is human_approved or in_progress."
+WAITING=$(jq '[.tasks[]? | select(.sdd != false and (.status == "pending" or .status == "spec_draft" or .status == "spec_ready"))] | length' "$TASKS_FILE")
+
+if [[ -n "$ACTIVE_DIRS" || "$WAITING" -gt 0 ]]; then
+  sdd_block "Blocked by SDD policy: no SDD task has an approval record (specs/<slug>/approval.json), so implementation can't start. File attempted: ${FILE_PATH:-unknown}. Only spec files (specs/, tasks.json, history.md, the harness directory) may change until the developer approves. Stop and end with: To approve: type \`approve <slug>\` in the chat (where the approval hook is installed), or run \`scripts/approve.sh <slug>\` in a terminal."
 fi
 
 exit 0

@@ -79,6 +79,22 @@ Gate mode (`CAPTURE_MODE=gate`) goes on the `manual` matcher only.
 }
 ```
 
+### Check before stopping (blocking)
+
+Runs `scripts/check.sh` when the agent is about to stop (`on-stop.sh`). Exit 2 sends the agent back to fix what it can; a block only a human can clear lets it stop with a message to the developer. Add `SDD_CHECK_ALL=1` before the script to also run the project's lint and tests locally (off by default, since hooks run unsandboxed; remote sessions always run them).
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/on-stop.sh", "timeout": 600 } ] }
+    ]
+  }
+}
+```
+
+The other harnesses' stop events (Codex `Stop`, Cursor `stop`, Antigravity, OpenCode `session.idle`) and how each treats exit 2 and the `systemMessage` output are unverified: verify before wiring `on-stop.sh` there, and record the result in `reference/harness-primitives.md`.
+
 ## Codex CLI — `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`
 
 Codex hooks use the same events (`PreToolUse`, `PostToolUse`, `PreCompact`, `SessionStart`, `SubagentStart`), the same stdin payload (`tool_name`, `tool_input.file_path`, `tool_input.command`, `cwd`) and the same exit-code semantics (exit 2 blocks) as Claude Code. Copy the Claude Code snippets into `.codex/hooks.json` with the script paths adjusted (`.codex/hooks/...`). Inline TOML equivalent:

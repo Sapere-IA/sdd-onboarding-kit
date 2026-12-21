@@ -159,3 +159,26 @@ sdd_bar_hashes() {
     printf '%s\t%s\n' "$f" "$(sdd_hash_file "$f")"
   done
 }
+
+# Print an ERE that matches "/<repo-relative path>" for a root-anchored glob:
+# "*" stays within one segment; a trailing "/**" matches the directory and
+# everything below it.
+sdd_glob_regex() {
+  local g="$1" tail=""
+  case "$g" in */\*\*) g="${g%/\*\*}"; tail='(/.*)?' ;; esac
+  g=$(printf '%s' "$g" | sed -e 's/[].^$+?(){}|\\[]/\\&/g' -e 's/\*/[^\/]*/g')
+  printf '^%s%s$' "$g" "$tail"
+}
+
+# True when repo-relative path $1 matches any glob in the newline list $2.
+sdd_path_in() {
+  local f="/${1#/}" g re
+  while IFS= read -r g; do
+    [ -n "$g" ] || continue
+    re=$(sdd_glob_regex "$g")
+    if [[ "$f" =~ $re ]]; then return 0; fi
+  done <<SDDEOF
+$2
+SDDEOF
+  return 1
+}

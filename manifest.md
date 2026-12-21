@@ -28,6 +28,7 @@
 - `hooks/examples/block-implementation-before-approval.sh`
 - `hooks/examples/failure-learning/README.md`
 - `hooks/examples/failure-learning/suggest-failure-learning.sh`
+- `hooks/examples/on-stop.sh`
 - `hooks/examples/pre-compact-capture/README.md`
 - `hooks/examples/pre-compact-capture/post-compact-reorient.sh`
 - `hooks/examples/pre-compact-capture/pre-compact-capture.sh`
@@ -63,6 +64,7 @@
 - `reference/sdd-theory.md`
 - `reference/session-recovery.md`
 - `scripts/approve.sh`
+- `scripts/check.sh`
 - `scripts/init.sh`
 - `scripts/render-spec.ps1`
 - `scripts/render-spec.sh`

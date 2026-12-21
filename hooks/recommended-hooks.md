@@ -4,7 +4,7 @@ This file describes hooks that can be enabled after developer approval. Event na
 
 ## 1. Block implementation before approval
 
-Purpose: prevent edits to source files when a task is only `pending`, `spec_draft` or `spec_ready`.
+Purpose: prevent edits to source files until an active task (`human_approved` / `in_progress`) has an approval record in `specs/<slug>/approval.json`.
 
 Recommended event:
 
@@ -21,23 +21,21 @@ Script:
 hooks/examples/block-implementation-before-approval.sh
 ```
 
-## 2. Run tests after edits
+## 2. Check before stopping
 
-Purpose: run project tests after relevant source edits.
+Purpose: run `scripts/check.sh` before the agent stops. `record` always (approval records, spec hashes, scope, traceability, placeholders; no project code); `all` (plus the project's lint, tests and build) in remote sessions, or locally when the developer opts in with `SDD_CHECK_ALL=1`. Agent-fixable failures send it back (exit 2, at most 3 times per session); a block only a human can clear lets it stop with a message.
 
 Recommended event:
 
-- `PostToolUse`
-
-Recommended matchers:
-
-- `Edit|Write`
+- `Stop` (timeout 600 s)
 
 Script:
 
 ```text
-hooks/examples/run-tests-after-edit.sh
+hooks/examples/on-stop.sh
 ```
+
+Optional advisory alternative, not recommended by default: `hooks/examples/run-tests-after-edit.sh` (`PostToolUse`, `Edit|Write`) runs the test command after every edit. The Stop hook replaces it: one run per stop instead of one per edit, and CI runs the same checks.
 
 ## 3. Validate specs before status changes
 

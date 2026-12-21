@@ -150,17 +150,19 @@ if command -v jq >/dev/null 2>&1; then
     exit 1
   fi
 
-  # An approved-or-later SDD task needs an approval record written by
-  # scripts/approve.sh. Whether its hashes still match is check.sh's job.
+  # An approved SDD task that isn't done needs an approval record written by
+  # scripts/approve.sh (done tasks may predate records). Whether its hashes
+  # still match is check.sh's job; check.sh reports a missing record itself
+  # and sets SDD_SKIP_APPROVAL_CHECK=1.
   MISSING_APPROVALS=""
-  while IFS=$'\t' read -r task_id task_status spec_path; do
+  [[ "${SDD_SKIP_APPROVAL_CHECK:-}" == "1" ]] || while IFS=$'\t' read -r task_id task_status spec_path; do
     [[ -n "$task_id" ]] || continue
     record="${spec_path%/}/approval.json"
     if ! jq -e 'type == "array" and length > 0' "$record" >/dev/null 2>&1; then
       MISSING_APPROVALS+="$task_id: status \"$task_status\" but $record holds no approval record"$'\n'
     fi
   done < <(jq -r '
-    ["human_approved","in_progress","review","done"] as $approved_states
+    ["human_approved","in_progress","review"] as $approved_states
     | .tasks[]?
     | select(.sdd != false)
     | select((.status // "") as $s | ($approved_states | index($s)) != null)

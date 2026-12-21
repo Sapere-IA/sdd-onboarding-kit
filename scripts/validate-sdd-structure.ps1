@@ -165,9 +165,10 @@ foreach ($t in $tasks.tasks) {
     if ($status) { $statusDisp = $status } else { $statusDisp = 'missing' }
     $invalid += ('{0}: invalid status "{1}"' -f $id, $statusDisp)
   }
-  # An approved-or-later SDD task needs an approval record written by
-  # scripts/approve.sh. Whether its hashes still match is check.sh's job.
-  if (($t.sdd -ne $false) -and ($approvedStates -contains $status)) {
+  # An approved SDD task that isn't done needs an approval record written by
+  # scripts/approve.sh (done tasks may predate records). Whether its hashes
+  # still match is check.sh's job.
+  if (($env:SDD_SKIP_APPROVAL_CHECK -ne '1') -and ($t.sdd -ne $false) -and ($approvedStates -contains $status) -and ($status -ne 'done')) {
     if ($t.spec_path) { $specPath = ([string]$t.spec_path).TrimEnd('/') } else { $specPath = 'specs/' + [string]$t.slug }
     $record = "$specPath/approval.json"
     $hasRecord = $false

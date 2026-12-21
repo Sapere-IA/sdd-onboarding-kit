@@ -67,7 +67,7 @@ jobs:
           # {{PLACEHOLDER}} tokens belong in templates/ and scripts/*.template.
           # A few docs legitimately mention the convention itself; render-spec.sh
           # fills the shell template's tokens.
-          allowlist='^\./(templates/|scripts/[^/]+\.template$|README\.md$|README\.html$|instructions\.md$|CHANGELOG\.md$|skills/sdd-workflow/spec-format\.md$|skills/sdd-update/SKILL\.md$|scripts/validate-sdd-structure\.sh$|scripts/render-spec\.sh$|\.github/)'
+          allowlist='^\./(templates/|scripts/[^/]+\.template$|README\.md$|README\.html$|instructions\.md$|CHANGELOG\.md$|skills/sdd-workflow/spec-format\.md$|skills/sdd-update/SKILL\.md$|scripts/validate-sdd-structure\.sh$|scripts/check\.sh$|scripts/render-spec\.sh$|\.github/)'
           offenders=$(grep -rl "{{[A-Z0-9_][A-Z0-9_]*}}" . --include='*.md' --include='*.sh' --include='*.html' --include='*.json' --include='*.template' --include='*.css' --include='*.js' | grep -Ev "$allowlist" || true)
           if [ -n "$offenders" ]; then
             echo "::error::Unexpected {{PLACEHOLDER}} tokens in:"

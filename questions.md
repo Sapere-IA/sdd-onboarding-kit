@@ -147,8 +147,8 @@ Ask before enabling hooks.
 Potential hooks:
 
 1. Block implementation before spec approval.
-2. Run tests after code edits.
-3. Run lint/typecheck after code edits.
+2. Check before stopping (`on-stop.sh` runs `scripts/check.sh`): the record checks always; the project's lint and tests too in remote sessions. Also run lint and tests at local Stop? (Default no: hooks run unsandboxed.)
+3. Run tests or lint after every code edit (optional advisory; the Stop hook replaces it).
 4. Prevent editing protected files.
 5. Block destructive shell commands.
 6. Validate task state transitions.
