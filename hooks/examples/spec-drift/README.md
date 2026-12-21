@@ -6,21 +6,19 @@ kit hook.
 
 ## Where the scope comes from
 
-The hook needs a deterministic, machine-readable scope. It reads the
-optional `scope` array of glob patterns on the active task(s) in
-`tasks.json`:
+The hook reads the `scope` of the latest approval record in
+`specs/<slug>/approval.json` of each active task (`human_approved` or
+`in_progress` in `tasks.json`):
 
 ```json
-{
-  "id": "TASK-042",
-  "status": "in_progress",
-  "scope": ["src/auth/*", "src/middleware/session.*", "test/auth/*"]
-}
+[{ "kind": "human", "unit": "auth-session", "gate": ["start"],
+   "scope": ["/src/auth/*", "/src/middleware/session.*", "/tests/auth/**"] }]
 ```
 
-The spec-author records these globs from the design's files-to-change
-list when the spec is approved (see `agents/spec-author.md`). No scope
-recorded means nothing to enforce — the hook stays silent. Spec and
+`scripts/approve.sh` copies the scope from `design.md` § Files to change
+and § Documentation targets when the developer approves, so nobody types it
+separately. No record means nothing to enforce: the hook stays silent. It is
+a fast local warning; `check.sh record` is the real scope check. Spec and
 harness files (`specs/`, `tasks.json`, `history.md`, `decisions/`,
 `AGENTS.md`, and the harness directories `.claude/`, `.codex/`, `.cursor/`,
 `.opencode/`, `.agents/`) are always in scope.
@@ -30,7 +28,7 @@ harness files (`specs/`, `tasks.json`, `history.md`, `decisions/`,
 | Mode | Behavior | Class |
 |---|---|---|
 | `DRIFT_MODE=warn` (default) | Allows the edit; injects a warning that it drifted from the approved scope. | Advisory |
-| `DRIFT_MODE=block` | Denies the edit with the reason; the fix is to update the design/spec and the task's `scope` first. | Blocking |
+| `DRIFT_MODE=block` | Denies the edit with the reason; the fix is to add the file to `design.md` and get a new approval. | Blocking |
 
 Start in `warn` mode; move to `block` only after the team trusts the
 scope data (`hooks/hooks-policy.md` rollout rule). The hook supports the
@@ -41,7 +39,7 @@ silently absorbed.
 
 - Writes nothing, anywhere. Warn mode never interferes.
 - Fails open (allows, silent) without `jq`, without `tasks.json`,
-  without active approved tasks, or without scope data.
+  without active approved tasks, or without approval records.
 - Known limitation: with several active tasks the union of their scopes
   is allowed — the hook does not know which task an edit belongs to.
 

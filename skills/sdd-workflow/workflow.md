@@ -46,23 +46,23 @@ When the spec is complete:
 1. Set status to `spec_ready`.
 2. Render the spec: `sh scripts/render-spec.sh specs/<feature-slug>/` (Windows: `pwsh scripts/render-spec.ps1 specs/<feature-slug>/`).
 3. Summarize the spec in a few lines and point the developer at `specs/<feature-slug>/spec.html`: they can review each item there and save a feedback file, or answer in chat.
-4. Ask the developer to approve or request changes.
+4. Ask for changes, or end with the approval line from `task-state-machine.md` § Approval.
 5. Do not implement.
 
 ## 5. Apply feedback or revise the spec
 
-If the developer saved a feedback file (or pasted its text), apply it per `spec-format.md` § Feedback file: edit the owning markdown files, re-render, delete the feedback file, summarize the changes in ≤ 5 lines. A `verdict: approve` with no `change`/`reject` items is approval of the spec; if the feedback changed the spec, ask again for approval of the revised spec.
+If the developer saved a feedback file (or pasted its text), apply it per `spec-format.md` § Feedback file: edit the owning markdown files, re-render, delete the feedback file, summarize the changes in ≤ 5 lines. A `verdict: approve` is never approval: only an approval record is (`spec-format.md` § Feedback file, step 4).
 
 If the developer asks for changes in chat:
 
 1. Update spec files.
 2. Record changed assumptions.
 3. Keep status as `spec_draft` or `spec_ready` according to project policy.
-4. Re-render and ask again for approval.
+4. Re-render and end with the approval line again.
 
 ## 6. Implement approved spec
 
-Only after approval:
+Only after `specs/<feature-slug>/approval.json` holds an approval record (`task-state-machine.md` § Approval):
 
 1. Set status to `in_progress`.
 2. Read `tasks.md`.
@@ -154,4 +154,4 @@ Rules:
 1. Do not implement directly from the functional document.
 2. If blocking questions exist, keep the task in spec_draft.
 3. If only non-blocking questions or explicit assumptions exist, the task may move to spec_ready.
-4. Only the developer may move the task to human_approved.
+4. Only the developer approves, by writing the approval record; the agent then sets human_approved.

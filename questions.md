@@ -118,7 +118,7 @@ Questions:
 2. Do you want a `rejected` status?
 3. Do you want a `blocked` status?
 4. Do you want `implemented` separate from `review`?
-5. Who is allowed to move `spec_ready` to `human_approved`?
+5. Who approves specs? Approval is a record written by `scripts/approve.sh`, run by a human or through the approval hook (`approve <slug>` in the chat); their `git config user.name` is recorded.
 
 ## 7. Tests and validation
 

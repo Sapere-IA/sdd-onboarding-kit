@@ -54,10 +54,10 @@ Spec files are markdown, instantiated from the `.md.template` files in the `temp
 
 ## Design rules
 
-- Identify files likely to change.
-- If the project uses the spec-drift hook, also record those files as
-  glob patterns in the task's optional `scope` array in `tasks.json` —
-  the hook enforces only what is recorded there.
+- Identify every file the work may change, in `design.md` § Files to
+  change and § Documentation targets, each as a path in backticks
+  (`spec-format.md` § The bar, scope and approval record). Approval copies
+  them into the approved scope; a file left out is out of scope.
 - Identify files that should not change.
 - Explain interfaces, contracts and data changes.
 - Include test strategy.
@@ -96,12 +96,12 @@ When the spec is complete:
 1. Ensure all three files exist.
 2. Update task status to `spec_ready` if allowed.
 3. Render the spec and point the developer at `specs/<feature-slug>/spec.html`: they can review each item there and save a feedback file, or answer in chat.
-4. Stop and request human approval.
+4. End with the approval line from `task-state-machine.md` § Approval and stop. Never write `approval.json` or run the approve script.
 5. Do not implement code.
 
 ## Feedback
 
-When the developer leaves a feedback file (`specs/<feature-slug>/feedback.md`, a downloaded `<feature-slug>.feedback.md`, or pasted text), apply it per `spec-format.md` § Feedback file: edit the owning markdown, re-render, delete the file, summarize in ≤ 5 lines. Never edit the HTML.
+When the developer leaves a feedback file (`specs/<feature-slug>/feedback.md`, a downloaded `<feature-slug>.feedback.md`, or pasted text), apply it per `spec-format.md` § Feedback file: edit the owning markdown, re-render, delete the file, summarize in ≤ 5 lines. Never edit the HTML. A `verdict: approve` is not approval (step 4 there).
 
 ## Clarifying questions
 

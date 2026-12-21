@@ -48,12 +48,12 @@ Implementation is forbidden in this state.
 
 ### `human_approved`
 
-The developer has approved the spec.
+The developer has approved the spec: `specs/<slug>/approval.json` holds a record they wrote with `scripts/approve.sh` (§ Approval). The status mirrors that record; the record is what counts.
 
 Allowed next states:
 
 - `in_progress`
-- `spec_draft`, if approval is withdrawn or spec changes are required.
+- `spec_draft`, if approval is withdrawn or spec changes are required. A changed spec needs a new approval record.
 
 ### `in_progress`
 
@@ -116,9 +116,24 @@ Allowed next states:
 
 ## Transition rules
 
-- Never transition from `spec_ready` to `in_progress` directly if human approval is mandatory.
+- Never transition from `spec_ready` to `in_progress` directly.
 - Never transition to `done` without reviewer approval.
 - Never transition to `done` while `documentation_required` is `true` and `documentation_status` is `pending`.
 - Never transition to `done` with failing tests unless the developer explicitly accepts this exception.
-- Record human approval metadata when moving to `human_approved`. A feedback file with `verdict: approve` and no `change`/`reject` items counts as approval (record its `generated` timestamp); if applying it changed the spec, ask again (`spec-format.md` § Feedback file).
+- Move to `human_approved` only after reading an approval record for the task (§ Approval).
 - Record reviewer decision when moving to `done`, `rejected` or `in_progress` after review.
+
+## Approval
+
+Approval is a record in `specs/<slug>/approval.json`, appended by `scripts/approve.sh` and run by a human only (format: `spec-format.md` § The bar, scope and approval record).
+
+- Agents never write or edit `approval.json` and never run the approve script. Nothing else counts as approval: not a chat message saying "approved", and not a feedback file with `verdict: approve`.
+- At the gate (`spec_ready`), end your message with the two ways to approve, filled in, then stop:
+
+  ```text
+  To approve: type `approve <slug>` here, or run `scripts/approve.sh <slug>` in a terminal.
+  ```
+
+  Offer the chat phrase only where the project installed the approval hook (`AGENTS.md`); otherwise offer only the command.
+- When the developer says they approved, read `approval.json`. If it has a record, set `human_approved` (no other approval fields to fill). If it has none, say so and repeat the line above.
+- Editing `requirements.md`, `design.md`, `acceptance-tests.md` or the files under § Executable tests after approval breaks the record: set `spec_draft` and ask for a new approval.

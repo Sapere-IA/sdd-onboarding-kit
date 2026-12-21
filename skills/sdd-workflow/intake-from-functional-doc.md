@@ -108,12 +108,6 @@ The task must follow the schema of `tasks.json` (see `templates/tasks.json.templ
   "sdd": true,
   "status": "pending",
   "spec_path": "specs/<feature-slug>",
-  "approval": {
-    "required": true,
-    "approved_by": null,
-    "approved_at": null,
-    "notes": null
-  },
   "links": {
     "issue": null,
     "pr": null,

@@ -15,9 +15,9 @@
 #   --kind human (default): the bar must be complete (requirements.md,
 #       design.md, acceptance-tests.md); scope comes from design.md, --scope is refused.
 #   --kind pre-authorized: for an unattended run (goblin-mode). The task must
-#       exist (spec folder or tasks.json slug); whatever bar exists is hashed;
-#       scope is --scope, else design.md, else "/**" (everything except
-#       protected paths, which check.sh excludes).
+#       be in tasks.json; whatever bar exists is hashed (none if no spec yet);
+#       scope is --scope, else "/**" (everything except protected paths,
+#       which check.sh excludes).
 #
 # Hashing and scope rules: scripts/sdd-bar.sh. Requires bash, jq and git.
 # Exit: 0 recorded; 1 refused (nothing written); 2 usage error.
@@ -71,7 +71,7 @@ if [ "$kind" = "human" ]; then
     [ -f "$dir/$f" ] || refuse "$dir/$f is missing; the spec isn't complete."
   done
 else
-  [ -d "$dir" ] || $in_tasks || refuse "no task '$slug': no $dir/ and no tasks.json entry with that slug."
+  $in_tasks || refuse "no task '$slug' in tasks.json; add the task before pre-authorizing it."
 fi
 
 approver=$(git config user.name || true)
@@ -81,14 +81,11 @@ hashes=$(sdd_bar_hashes "$slug") || refuse "could not hash the spec."
 
 if [ ${#scopes[@]} -gt 0 ]; then
   scope=$(for s in "${scopes[@]}"; do sdd_glob "$s" || exit 1; done | LC_ALL=C sort -u) || refuse "bad --scope."
-elif [ -f "$dir/design.md" ]; then
-  scope=$(sdd_scope "$dir/design.md") || refuse "could not read the scope from $dir/design.md."
-  if [ -z "$scope" ]; then
-    [ "$kind" = "pre-authorized" ] || refuse "$dir/design.md names no file to change."
-    scope="/**"
-  fi
-else
+elif [ "$kind" = "pre-authorized" ]; then
   scope="/**"
+else
+  scope=$(sdd_scope "$dir/design.md") || refuse "could not read the scope from $dir/design.md."
+  [ -n "$scope" ] || refuse "$dir/design.md names no file to change."
 fi
 
 record=$(jq -n \

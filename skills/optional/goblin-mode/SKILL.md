@@ -1,7 +1,7 @@
 ---
 name: goblin-mode
-description: Run one SDD task end to end with no human checkpoints — the invocation is the developer's approval — until it is implemented, reviewed, documented, marked done, committed and pushed on a feature branch with a pull request, and the repo is closed so a fresh session can start the next task. Use when the developer says "goblin mode", "just do TASK-xxx", or wants a task finished unattended.
-argument-hint: "[TASK-ID — empty = next eligible task]"
+description: Run one SDD task the developer pre-authorized (an approval record they wrote) end to end with no further human checkpoints, until it is implemented, reviewed, documented, marked done, committed and pushed on a feature branch with a pull request, and the repo is closed so a fresh session can start the next task. Use when the developer says "goblin mode", "just do TASK-xxx", or wants a task finished unattended.
+argument-hint: "[TASK-ID — empty = the one pre-authorized task]"
 ---
 
 # Goblin mode — one task, start to pushed, unattended
@@ -9,8 +9,8 @@ argument-hint: "[TASK-ID — empty = next eligible task]"
 ## Purpose
 
 The developer wants to walk away. Take one SDD task through the whole
-workflow (`sdd-workflow` skill) without stopping for approval, review
-sign-off or git permission, then leave the repository resumable
+workflow (`sdd-workflow` skill) without stopping for review sign-off or
+git permission, on an approval the developer gave in advance, then leave the repository resumable
 (`closing` skill). The deliverable is a pushed feature branch with a pull
 request and a clean handoff — never a merge.
 
@@ -20,23 +20,27 @@ invokes it explicitly, only to the one task named, and only for the session
 in which it was invoked. Everything it relaxes is listed here; everything
 else in the SDD workflow, the git policy and the autonomy policy still holds.
 
-## What the invocation means
+## Approval comes first, from the developer
 
-Invoking this skill on a task is the developer's explicit, in-advance
-approval of that task's spec and the pre-authorization of the git actions
-listed in § Git. Record it, do not assume it:
+Before invoking this skill, the developer pre-authorizes the task by
+writing an approval record of kind `pre-authorized` into
+`specs/<slug>/approval.json`. They type `pre-authorize <slug>` in the chat
+and confirm with the code it shows them (where the approval hook is
+installed), or they run:
 
-```json
-"approval": {
-  "required": true,
-  "approved_by": "<developer name from git config user.name, or 'developer'>",
-  "approved_at": "<ISO timestamp of the invocation>",
-  "notes": "Approved in advance by goblin-mode invocation; the spec was not reviewed by a human before implementation."
-}
+```text
+scripts/approve.sh <slug> --kind pre-authorized [--scope GLOB]...
 ```
 
-The note is mandatory and must say the spec was not human-reviewed. A
-reader of `tasks.json` or `history.md` must be able to tell a goblin-mode
+The agent never writes that record and never runs the script. The record
+names one task. If the spec already exists, the record hashes it, so the run
+can't change the spec it was pre-authorized on. If the spec doesn't exist
+yet, the record has no hashes, and the spec goes into the same PR as the code
+so the reviewer sees both. Its scope is what the developer passed with
+`--scope`, by default everything except protected paths.
+
+The invocation itself pre-authorizes only the git actions in § Git. The
+`kind: pre-authorized` in the record is how a reader tells a goblin-mode
 task from a normally approved one.
 
 ## Goal condition
@@ -75,6 +79,12 @@ exact condition.
 Check before touching anything, and stop with a one-line reason if any holds:
 
 - The argument names a task that does not exist, or is already `done`.
+- `specs/<slug>/approval.json` holds no record for the task. Stop and end
+  with: "To pre-authorize: type `pre-authorize <slug>` here, or run
+  `scripts/approve.sh <slug> --kind pre-authorized` in a terminal." (Offer
+  the chat phrase only where the approval hook is installed.)
+- The record has hashes and the spec no longer matches them (it was edited
+  after the pre-authorization).
 - The task is `blocked` on something external (a credential, a third party,
   an unanswered question in a protected area).
 - `git status` shows uncommitted developer changes (git-discipline rule 2:
@@ -97,8 +107,10 @@ until the final report.
 
 ### 1. Select the task
 
-`$ARGUMENTS` is one task ID. If empty, pick the next eligible task from the
-task store exactly as `sdd-workflow` § 1 does, and name it in the announcement.
+`$ARGUMENTS` is one task ID. If empty, use the one task that has a
+`pre-authorized` record and is not `done`. If there is none, or more than
+one, stop and ask the developer to name it: the developer picks the task,
+not the agent.
 
 ### 2. Branch
 
@@ -113,8 +125,12 @@ branch. Write the branch name to `tasks.json` `links.branch`.
 - `spec_ready`: apply `specs/<slug>/feedback.md` first if it exists
   (`spec-format.md` § Feedback file), then continue.
 - Resolve open questions and unconfirmed assumptions per § Deciding alone.
-- Render the spec, set `spec_ready`, then set `human_approved` with the
-  approval block from § What the invocation means. Commit: `spec: <slug> (TASK)`.
+- If the record has hashes, the spec is fixed: never edit `requirements.md`,
+  `design.md`, `acceptance-tests.md` or the files under § Executable tests.
+  If one of them must change, or a feedback file asks for a change to one,
+  stop the run (§ When the run stops early).
+- Render the spec, set `spec_ready`, then `human_approved` (the record
+  covers it). Commit: `spec: <slug> (TASK)`.
 
 ### 4. Implement
 
@@ -141,7 +157,7 @@ them, reviewer re-checks. Gaps returned by the re-check count as fix attempts.
 ### 7. Complete
 
 `sdd-workflow` § 9: `done`, reviewer decision recorded, `history.md` entry
-(include the goblin-mode approval note), commit.
+(say the approval was a pre-authorization, not a review of the spec), commit.
 
 Decision-log and memory entries stay **propose-only** even here: do not
 write `decisions/*.md` or any memory file. Put the proposed entry text in
@@ -161,8 +177,11 @@ alone) as a line the developer should glance at.
 1. Push the branch to the remote.
 2. Build the PR description from `review.md` with the
    `git-discipline` mapping into `templates/git/pr-description.md.template`.
-   Add a short **Goblin mode** section: approval was by invocation, list of
-   auto-decided questions and assumptions, fix attempts used.
+   Add a short **Goblin mode** section: the approval was a
+   pre-authorization (`approval.json`, kind `pre-authorized`; say whether it
+   hashed an existing spec), the auto-decided questions and assumptions, and
+   the fix attempts used. Label the PR `pre-authorized` where the tooling
+   allows; CODEOWNERS on `approval.json` asks for a human review.
 3. Open the PR against the project's default branch with the available
    tooling (a permission-gated CLI call per `reference/cli-vs-mcp-policy.md`,
    or a configured MCP). If no tooling is available or allowed, put the full
@@ -266,10 +285,11 @@ disposable sandbox, and no hook disabled to let the run proceed.
   policy's "never mark done / never push autonomously" items **for this
   skill only**. Record in `decisions/answers.md` (and
   `decisions/workflow-decisions.md` if the `decision-log` pack is installed):
-  the pack is installed, invocation counts as approval, feature branch + PR
-  only, 3 fix attempts, no time cap.
+  the pack is installed, it runs only on a `pre-authorized` record the
+  developer writes, feature branch + PR only, 3 fix attempts, no time cap.
 - Fill the branch convention and default branch in the project's git policy
   so § 2 and § 9 need no guessing; if the project uses a PR tool (CLI or MCP),
   name it in `AGENTS.md` so § 9 step 3 can use it.
-- The kit's gate hooks keep working: the approval block written in § 3 is
-  what `block-implementation-before-approval` checks, so no hook is bypassed.
+- The kit's gate hooks and checks keep working: they read the developer's
+  `pre-authorized` record like any other approval record, so no hook is
+  bypassed and the agent needs no exception to write one.

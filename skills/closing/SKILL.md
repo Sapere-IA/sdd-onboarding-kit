@@ -29,7 +29,7 @@ Chat history is lost; the artifacts are the record (`reference/session-recovery.
 
 For each item, compare what the file says with what happened:
 
-- `tasks.json` — status, `approval`, `documentation_status`, `updated_at` of every task touched.
+- `tasks.json` — status, `documentation_status`, `updated_at` of every task touched.
 - `specs/<slug>/tasks.md` — subtask markers (`[ ]`, `[>]`, `[x]`, `[!]`) match the work actually done.
 - `specs/<slug>/requirements.md` / `design.md` — changes agreed in chat but not written into the spec.
 - `specs/<slug>/open-questions.md` and `assumptions.md` — questions answered, assumptions confirmed or rejected.
@@ -44,7 +44,7 @@ For each item, compare what the file says with what happened:
 
 - Write only facts that happened in this session or are visible in the repo. Never invent progress, results or decisions.
 - Update subtask markers, spec text, open questions, assumptions and review notes directly.
-- Task state transitions follow the SDD workflow: never set `human_approved` or `done` here unless the developer approved it in this session; if the record lags behind a real approval, update it and cite the approval.
+- Task state transitions follow the SDD workflow. Set `human_approved` only when `specs/<slug>/approval.json` holds a record; an approving feedback file or chat message is not one, so list the approval line from `task-state-machine.md` § Approval as the next action. Never write `approval.json`. Set `done` only after the reviewer's approval.
 - Memory writes and decision-log entries: the invocation counts as the developer's choice of **project memory** under the memory policy (`reference/memory-policy.md` § Closing). Write project-scoped entries (decision logs, `AGENTS.md` facts that changed, the harness's project memory if the project uses one) without asking, and list the exact text of each in the report. Never write global memory from this skill: list a project-independent lesson as a proposal instead.
 - Re-render any spec whose markdown changed (render command in `AGENTS.md`).
 

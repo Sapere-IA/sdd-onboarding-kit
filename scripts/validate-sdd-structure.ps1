@@ -165,9 +165,22 @@ foreach ($t in $tasks.tasks) {
     if ($status) { $statusDisp = $status } else { $statusDisp = 'missing' }
     $invalid += ('{0}: invalid status "{1}"' -f $id, $statusDisp)
   }
-  if ($t.approval -and ($t.approval.required -eq $true) -and ($approvedStates -contains $status)) {
-    if ($null -eq $t.approval.approved_by) {
-      $missingApprovals += ('{0}: status "{1}" requires approval but approval.approved_by is null' -f $id, $status)
+  # An approved-or-later SDD task needs an approval record written by
+  # scripts/approve.sh. Whether its hashes still match is check.sh's job.
+  if (($t.sdd -ne $false) -and ($approvedStates -contains $status)) {
+    if ($t.spec_path) { $specPath = ([string]$t.spec_path).TrimEnd('/') } else { $specPath = 'specs/' + [string]$t.slug }
+    $record = "$specPath/approval.json"
+    $hasRecord = $false
+    if (Test-Path -LiteralPath $record) {
+      try {
+        $raw = Get-Content -LiteralPath $record -Raw
+        $null = $raw | ConvertFrom-Json  # throws on invalid JSON
+        # A non-empty JSON list (PowerShell 5 unrolls one-element arrays, so test the text).
+        $hasRecord = $raw.TrimStart().StartsWith('[') -and ($raw -notmatch '^\s*\[\s*\]\s*$')
+      } catch { $hasRecord = $false }
+    }
+    if (-not $hasRecord) {
+      $missingApprovals += ('{0}: status "{1}" but {2} holds no approval record' -f $id, $status, $record)
     }
   }
 }
@@ -177,7 +190,7 @@ if ($invalid.Count -gt 0) {
   exit 1
 }
 if ($missingApprovals.Count -gt 0) {
-  [Console]::Error.WriteLine('tasks.json contains approved/in-progress tasks without recorded human approval:')
+  [Console]::Error.WriteLine('tasks.json contains approved/in-progress tasks without an approval record (run scripts/approve.sh <slug>):')
   $missingApprovals | ForEach-Object { [Console]::Error.WriteLine($_) }
   exit 1
 }

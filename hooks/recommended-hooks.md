@@ -155,7 +155,7 @@ Adapt the `RULES` table (path pattern → command) to the project's confirmed co
 
 ## 9. Spec drift (advisory by default, blocking opt-in)
 
-Purpose: detect edits outside the approved task scope — files the design/spec did not anticipate. Reads the optional `scope` glob array on active tasks in `tasks.json` (recorded by the spec-author from the design's files-to-change list). No scope recorded means nothing to enforce.
+Purpose: detect edits outside the approved task scope — files the design/spec did not anticipate. Reads the scope of the latest approval record in `specs/<slug>/approval.json` of each active task (copied from `design.md` by `scripts/approve.sh`). No record means nothing to enforce. A fast local warning; `check.sh record` is the real scope check.
 
 Recommended event:
 
@@ -172,4 +172,4 @@ hooks/examples/spec-drift/spec-drift.sh
 hooks/examples/spec-drift/README.md
 ```
 
-`DRIFT_MODE=warn` (default) warns; `DRIFT_MODE=block` denies the edit until the design/spec and the task's `scope` are updated. Start in warn mode.
+`DRIFT_MODE=warn` (default) warns; `DRIFT_MODE=block` denies the edit until the file is in `design.md` and the changed spec is approved again. Start in warn mode.

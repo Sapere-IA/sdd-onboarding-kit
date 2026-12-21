@@ -37,7 +37,7 @@ want the extra they describe; the others are net-new.
 | `failure-learning` | Propose a reusable lesson after a meaningful mistake. | Proposing lessons is already on by default in the profile; this adds a **structured skill + entry template** for capturing the lesson as a memory entry. |
 | `ui-qa` | Verify UI changes against spec acceptance criteria. | Net-new. |
 | `spec-from-screenshot` | Turn screenshots, mockups, and visual evidence into structured spec material. | Net-new. |
-| `goblin-mode` | Run one SDD task unattended, invocation = approval, through review, docs, done, feature branch, push and PR, then close the session. | Net-new. **Relaxes the autonomy policy** for that skill only (recorded exception in `reference/autonomy-policy.md`); install only on an explicit request. |
+| `goblin-mode` | Run one SDD task unattended, on a `pre-authorized` approval record the developer writes, through review, docs, done, feature branch, push and PR, then close the session. | Net-new. **Relaxes the autonomy policy** for that skill only (recorded exception in `reference/autonomy-policy.md`); install only on an explicit request. |
 
 Every pack documents: purpose, when to use, when not to use, required
 inputs, output artifact, and safety constraints. All packs are advisory or

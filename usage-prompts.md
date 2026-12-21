@@ -21,8 +21,10 @@ Create a new SDD task for: <description>. First generate requirements/design/tas
 ## Approve a spec
 
 ```text
-I have reviewed the spec for `<feature-slug>` and I approve it. Change the status to `human_approved` and prepare the implementation following `tasks.md`.
+approve <feature-slug>
 ```
+
+Type it as the whole message, then confirm with the code it shows you (only where the approval hook is installed). Otherwise run `scripts/approve.sh <feature-slug>` in a terminal, then tell the agent: `I approved <feature-slug>; continue.` The agent can't approve for you, and a message saying you approve isn't enough.
 
 ## Implement an approved spec
 

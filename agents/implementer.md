@@ -19,7 +19,7 @@ Before writing code, verify:
 3. `specs/<feature-slug>/requirements.md` exists.
 4. `specs/<feature-slug>/design.md` exists.
 5. `specs/<feature-slug>/tasks.md` exists.
-6. Human approval is recorded if required by the project.
+6. `specs/<feature-slug>/approval.json` holds an approval record. Never write or edit it.
 7. You know the validation commands or there is an explicit TODO.
 
 If any precondition fails, stop.

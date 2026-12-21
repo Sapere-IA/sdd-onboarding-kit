@@ -21,13 +21,6 @@
       "sdd": true,
       "status": "pending",
       "spec_path": "specs/example-sdd-task",
-      "scope": [],
-      "approval": {
-        "required": true,
-        "approved_by": null,
-        "approved_at": null,
-        "notes": null
-      },
       "documentation_required": null,
       "documentation_status": "pending",
       "documentation_targets": [],

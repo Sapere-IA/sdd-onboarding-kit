@@ -15,13 +15,7 @@ references; the full markdown conventions are in `spec-format.md`.
   "description": "Add a CLI command that prints recent notes with an optional limit.",
   "sdd": true,
   "status": "pending",
-  "spec_path": "specs/cli-recent-notes",
-  "approval": {
-    "required": true,
-    "approved_by": null,
-    "approved_at": null,
-    "notes": null
-  }
+  "spec_path": "specs/cli-recent-notes"
 }
 ```
 

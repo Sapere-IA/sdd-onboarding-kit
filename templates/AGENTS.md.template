@@ -53,9 +53,9 @@ Default state machine:
 pending → spec_draft → spec_ready → human_approved → in_progress → review → done
 ```
 
-Do not implement an SDD task unless it is in `human_approved` or `in_progress`.
+Do not implement an SDD task until `specs/<slug>/approval.json` holds an approval record, because only the developer can write one (`scripts/approve.sh`). Never write that file or run the script.
 
-If a task is marked `spec_ready`, stop and ask for human approval.
+If a task is marked `spec_ready`, stop and end with the approval line from the `sdd-workflow` skill (`task-state-machine.md` § Approval).
 
 ## Task storage
 

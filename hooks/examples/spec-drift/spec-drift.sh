@@ -3,10 +3,11 @@ set -euo pipefail
 
 # Spec-drift hook (example, disabled by default).
 #
-# Detects edits outside the approved task's scope. The scope is the
-# optional "scope" array of glob patterns on the active task(s) in
-# tasks.json (filled by the spec-author from the design's files-to-change
-# list when the spec is approved). Wired to the pre-edit event of the
+# Detects edits outside the approved task's scope. The scope is the "scope"
+# list of the latest record in specs/<slug>/approval.json of each active task
+# (human_approved or in_progress in tasks.json), which scripts/approve.sh
+# copies from design.md. It is a fast local warning; check.sh record is the
+# real scope check. Wired to the pre-edit event of the
 # harness (PreToolUse with matcher Edit|Write in Claude Code/Codex, and the
 # equivalents in hooks/settings-snippets.md).
 #
@@ -17,8 +18,8 @@ set -euo pipefail
 #                    the design/spec and the task's scope first.
 #
 # Fails open (allows, no output) when jq, tasks.json, active approved
-# tasks, or scope data are missing — no scope recorded means nothing to
-# enforce.
+# tasks, or approval records are missing — no scope recorded means nothing
+# to enforce.
 
 DRIFT_MODE="${DRIFT_MODE:-warn}"
 
@@ -105,19 +106,32 @@ case "$rel_path" in
     ;;
 esac
 
-# Union of scope globs across active approved SDD tasks.
-globs=$(jq -r '
+# Union of the scope globs of the latest approval record of every active task.
+spec_dirs=$(jq -r '
   .tasks[]?
-  | select(.sdd == true and (.status == "human_approved" or .status == "in_progress"))
-  | (.scope // [])[]' "$tasks_file" 2>/dev/null | tr -d '\r' || true)
-[ -n "$globs" ] || exit 0
+  | select(.sdd != false and (.status == "human_approved" or .status == "in_progress"))
+  | (.spec_path // ("specs/" + (.slug // "")))' "$tasks_file" 2>/dev/null | tr -d '\r' || true)
+globs=""
+while IFS= read -r spec_dir; do
+  record="$sdd_project_dir/${spec_dir%/}/approval.json"
+  [ -n "$spec_dir" ] && [ -f "$record" ] || continue
+  globs="$globs$(jq -r 'if type == "array" and length > 0 then (last.scope // [])[] else empty end' "$record" 2>/dev/null | tr -d '\r' || true)
+"
+done <<EOF
+$spec_dirs
+EOF
+[ -n "$(printf '%s' "$globs" | tr -d '[:space:]')" ] || exit 0
 
+# Scope globs are root-anchored ("/src/*", "/docs/**"). A trailing "/**"
+# becomes "/*", which in a case pattern also matches below the directory.
 matched="no"
 while IFS= read -r glob; do
   [ -n "$glob" ] || continue
-  # shellcheck disable=SC2254  # $glob is intentionally an unquoted pattern
-  case "$rel_path" in
-    $glob) matched="yes"; break ;;
+  pattern="${glob%/\*\*}"
+  [ "$pattern" = "$glob" ] || pattern="$pattern/*"
+  # shellcheck disable=SC2254  # $pattern is intentionally an unquoted pattern
+  case "/$rel_path" in
+    $pattern) matched="yes"; break ;;
   esac
 done <<EOF
 $globs
@@ -125,7 +139,7 @@ EOF
 [ "$matched" = "yes" ] && exit 0
 
 globs_list=$(printf '%s' "$globs" | tr '\n' ' ')
-reason="Spec drift: \`$rel_path\` is outside the approved scope of the active SDD task(s). Approved scope globs: $globs_list. If this file is genuinely needed, update the design/spec and the task's scope array in tasks.json first."
+reason="Spec drift: \`$rel_path\` is outside the approved scope of the active SDD task(s). Approved scope: $globs_list. If this file is genuinely needed, stop: it goes into design.md § Files to change, and the changed spec needs a new approval."
 
 if [ "$DRIFT_MODE" = "block" ]; then
   sdd_block "$reason"

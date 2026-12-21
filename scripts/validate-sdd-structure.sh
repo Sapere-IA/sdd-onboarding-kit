@@ -150,17 +150,25 @@ if command -v jq >/dev/null 2>&1; then
     exit 1
   fi
 
-  MISSING_APPROVALS=$(jq -r '
+  # An approved-or-later SDD task needs an approval record written by
+  # scripts/approve.sh. Whether its hashes still match is check.sh's job.
+  MISSING_APPROVALS=""
+  while IFS=$'\t' read -r task_id task_status spec_path; do
+    [[ -n "$task_id" ]] || continue
+    record="${spec_path%/}/approval.json"
+    if ! jq -e 'type == "array" and length > 0' "$record" >/dev/null 2>&1; then
+      MISSING_APPROVALS+="$task_id: status \"$task_status\" but $record holds no approval record"$'\n'
+    fi
+  done < <(jq -r '
     ["human_approved","in_progress","review","done"] as $approved_states
     | .tasks[]?
-    | select((.approval.required // false) == true)
+    | select(.sdd != false)
     | select((.status // "") as $s | ($approved_states | index($s)) != null)
-    | select((.approval.approved_by // null) == null)
-    | "\(.id // "?"): status \"\(.status)\" requires approval but approval.approved_by is null"
-  ' tasks.json)
+    | [(.id // "?"), .status, (.spec_path // ("specs/" + (.slug // "?")))] | @tsv
+  ' tasks.json | tr -d '\r')
   if [[ -n "$MISSING_APPROVALS" ]]; then
-    echo "tasks.json contains approved/in-progress tasks without recorded human approval:" >&2
-    echo "$MISSING_APPROVALS" >&2
+    echo "tasks.json contains approved/in-progress tasks without an approval record (run scripts/approve.sh <slug>):" >&2
+    printf '%s' "$MISSING_APPROVALS" >&2
     exit 1
   fi
 else

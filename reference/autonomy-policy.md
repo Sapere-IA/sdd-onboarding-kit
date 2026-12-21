@@ -117,9 +117,11 @@ policy requires, and the exception is narrow:
 - It applies only when the developer invokes the skill explicitly, to the
   one task named, in that session. Nothing in it extends to loops,
   routines, Stop hooks or headless runs started for other reasons.
-- The invocation **is** the human approval: it is written to `tasks.json`
-  with a note that the spec was not human-reviewed, so the gate hooks still
-  see an approved task and are never bypassed.
+- The human approves first: they write an approval record of kind
+  `pre-authorized` for that one task (`scripts/approve.sh <slug> --kind
+  pre-authorized`, or `pre-authorize <slug>` in the chat where the approval
+  hook is installed). The agent never writes approval records, so the gate
+  hooks and checks see an ordinary record and are never bypassed.
 - The reviewer and documenter roles still run; the skill records their
   decisions, it does not skip them.
 - Git: feature branch, commits, push and one PR. Never a merge, a force-push,

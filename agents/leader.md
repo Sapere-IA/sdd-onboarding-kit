@@ -57,11 +57,11 @@ Recommend continuing spec work with `spec-author` until the spec is complete.
 
 ### If task status is `spec_ready`
 
-Recommend stopping and asking for human approval: the spec is rendered (`sh scripts/render-spec.sh specs/<feature-slug>/`) and the developer is pointed at `specs/<feature-slug>/spec.html`, where they can review each item and save a feedback file. If a feedback file exists, recommend `spec-author` applies it (`spec-format.md` § Feedback file). No agent should implement code in this state.
+Recommend stopping and asking for human approval: the spec is rendered (`sh scripts/render-spec.sh specs/<feature-slug>/`) and the developer is pointed at `specs/<feature-slug>/spec.html`, where they can review each item and save a feedback file. If a feedback file exists, recommend `spec-author` applies it (`spec-format.md` § Feedback file). The gate opens only when the developer writes an approval record (`task-state-machine.md` § Approval). No agent should implement code in this state.
 
 ### If task status is `human_approved`
 
-Recommend invoking `implementer`, instructing it to read only the approved spec and required project docs, and moving the task to `in_progress`.
+Check that `specs/<feature-slug>/approval.json` holds a record; without one, treat the task as `spec_ready`. Recommend invoking `implementer`, instructing it to read only the approved spec and required project docs, and moving the task to `in_progress`.
 
 ### If task status is `in_progress`
 
@@ -121,4 +121,4 @@ If the developer provides a functional document or asks to create specs from a f
 1. Create or identify the task.
 2. Set task status to `pending` or `spec_draft`.
 3. Invoke `spec-author` with the functional intake workflow (`intake-from-functional-doc.md`).
-4. Not invoke `implementer` until the task is `human_approved`.
+4. Not invoke `implementer` until the task is `human_approved` and `approval.json` holds a record.

@@ -64,7 +64,7 @@ Apply it:
    - `comment` → address it, or turn it into an open question;
    - `## General` → apply like a `comment`.
 3. Never edit the HTML. Re-render, delete the feedback file, and summarize what changed in ≤ 5 lines.
-4. `verdict: approve` with no `change`/`reject` items is the developer's approval of the spec — record it per `task-state-machine.md`. If the feedback also changed the spec, the approval does not carry over: re-render and ask for approval of the revised spec.
+4. `verdict: approve` is not an approval: only an approval record is (`task-state-machine.md` § Approval). If the file has no `change`, `reject`, `answer` or `comment` items, apply only its `accept` items, delete it, end with the approval line from `task-state-machine.md` § Approval, and stop. Otherwise apply it as above and end the same way for the revised spec.
 
 ## The bar, scope and approval record
 
