@@ -2,7 +2,7 @@
 # approve.sh — record a human approval of a task's spec.
 #
 # Usage:
-#   scripts/approve.sh <slug> [--kind human|pre-authorized] [--scope GLOB]... [--via command|prompt]
+#   scripts/approve.sh <slug> [--kind human|pre-authorized] [--scope GLOB]... [--via command|prompt] [--dry-run]
 #
 # Run by a human, in a terminal or through the approve-by-word hook (--via prompt).
 # Agents never run it: deny rules block the command text, and CODEOWNERS on
@@ -18,6 +18,8 @@
 #       be in tasks.json; whatever bar exists is hashed (none if no spec yet);
 #       scope is --scope, else "/**" (everything except protected paths,
 #       which check.sh excludes).
+#   --dry-run: validate and print the record that would be written, on stdout
+#       only; write nothing. The approve-by-word hook uses it for step 1.
 #
 # Hashing and scope rules: scripts/sdd-bar.sh. Requires bash, jq and git.
 # Exit: 0 recorded; 1 refused (nothing written); 2 usage error.
@@ -33,13 +35,14 @@ script_dir=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=scripts/sdd-bar.sh
 . "$script_dir/sdd-bar.sh"
 
-slug="" kind="human" via="command"
+slug="" kind="human" via="command" dry_run=false
 scopes=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --kind) [ $# -ge 2 ] || usage; kind="$2"; shift 2 ;;
     --scope) [ $# -ge 2 ] || usage; scopes+=("$2"); shift 2 ;;
     --via) [ $# -ge 2 ] || usage; via="$2"; shift 2 ;;
+    --dry-run) dry_run=true; shift ;;
     -h|--help) usage ;;
     -*) sdd_err "Unknown option: $1"; usage ;;
     *) [ -z "$slug" ] || usage; slug="$1"; shift ;;
@@ -98,6 +101,11 @@ record=$(jq -n \
     hashes: ($hashes | split("\n") | map(select(length > 0) | split("\t") | {(.[0]): .[1]}) | add // {}),
     scope: ($scope | split("\n") | map(select(length > 0)))
   }')
+
+if $dry_run; then
+  printf '%s\n' "$record" | jq .
+  exit 0
+fi
 
 file="$dir/approval.json"
 mkdir -p "$dir"

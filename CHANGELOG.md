@@ -4,7 +4,7 @@ Kit versions are tracked in `VERSION` and tagged in git (`v<version>`). Each ent
 
 ## Unreleased
 
-Work on `main` since the last release. This is not a release yet: `sdd-update` skips this section, and `VERSION` stays at the last release until it is renamed.
+Work since the last release (v4.0.0 on branch `v4`). This is not a release yet: `sdd-update` skips this section, and `VERSION` stays at the last release until it is renamed.
 
 ### Changes
 
@@ -19,6 +19,8 @@ Work on `main` since the last release. This is not a release yet: `sdd-update` s
 - New Stop hook `hooks/examples/on-stop.sh`: runs `check.sh record` (`all` remotely or with `SDD_CHECK_ALL=1`); exit 1 sends the agent back (exit 2) at most 3 times per session, exit 3 lets it stop with a message to the developer. Claude Code wiring in `settings-snippets.md`; other harnesses marked verify.
 - `block-implementation-before-approval.sh` allows implementation once an active task has an approval record, instead of blocking while any task is unapproved. `run-tests-after-edit.sh` is demoted to an optional advisory example; the Stop hook replaces it. The validators no longer require records for `done` tasks, and skip their approval check when `check.sh` runs them.
 - Protected paths. New `scripts/protected-paths.txt.template` lists the files that decide what passes, as root-anchored globs; acceptance tests are tagged `[review-only]`. Deny rules and CODEOWNERS (new `templates/github/CODEOWNERS.template`) are generated from it. The settings template now carries the default deny rules: `Edit(<glob>)` per entry, plus `Bash` rules for discard, merge and `*approve.sh*`. `check.sh record` checks the list's format, the CODEOWNERS lines and the Claude Code deny rules; a drift is blocked on a human (exit 3). A pre-authorized `/**` scope reads the protected paths through the same parser. `reference/harness-primitives.md` § Protected paths and deny rules has the per-harness table (non-Claude Code cells: verify). The installer fills the list, asks the new `questions.md` §11 questions, and writes deny rules last, in one edit.
+
+- Approval by word. New hook `hooks/examples/approve-by-word/`, the first mutating hook the kit ships (off by default, offered by the installer). `approve <slug>` or `pre-authorize <slug>`, typed as the whole message, is blocked, and only the developer sees the spec's title and requirements, the scope, short hashes and a one-time code. `approve <slug> <code>` (same chat, within 10 minutes, at most 3 wrong codes, spec unchanged since step 1) runs `scripts/approve.sh --via prompt` and passes the record to the agent. Near misses of up to three words are blocked with the right phrase. It writes only `approval.json`, through the script, and a temp pending file holding the code's hash. Wired for Claude Code and Codex (`UserPromptSubmit`) and Cursor (`beforeSubmitPrompt`); OpenCode and Antigravity approve with the command. `approve.sh` gains `--dry-run`, which the hook uses so validation and hashing stay in one place. Installing the hook adds deny rules on nested headless runs (`claude -p`, `codex exec`, Cursor's CLI: verify) and on running the hook script directly. The installer asks about it in `questions.md` §9, and the developer proves it in Phase 5. The review page footer shows a copyable `approve <slug>`, and picking Approve explains that the button doesn't approve.
 
 ### Migration
 

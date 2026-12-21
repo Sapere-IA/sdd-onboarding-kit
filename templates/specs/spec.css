@@ -318,6 +318,9 @@ details.collapse .collapse-body { padding: 0 12px 4px; }
 .seg + .seg { border-left: 1px solid var(--line); }
 .seg.on[data-verdict="approve"] { background: var(--ok); color: var(--accent-ink); }
 .seg.on[data-verdict="request_changes"] { background: var(--warn); color: var(--accent-ink); }
+.fbbar .fbbar-phrase { font-family: var(--mono); font-size: 0.74rem; padding: 4px 8px; border-color: transparent; color: var(--muted); }
+.fbbar .fbbar-phrase:hover { color: var(--text-2); border-color: var(--line); }
+@media (max-width: 1180px) { .fbbar-summary { display: none; } }
 .fbbar-note, .fbbar-hint { padding-bottom: 10px; }
 .fbbar-note[hidden], .fbbar-hint[hidden] { display: none; }
 .fbbar-hint { font-size: 0.86rem; color: var(--text-2); }
@@ -337,7 +340,7 @@ details.collapse .collapse-body { padding: 0 12px 4px; }
   .stat-value { font-size: 1.1rem; }
   .fbbar-inner { gap: 6px; padding-top: 8px; padding-bottom: 8px; }
   .fbbar .btn, .fbbar .seg { padding: 5px 10px; font-size: 0.8rem; }
-  .fbbar [data-act="reset"], .fbbar .spacer { display: none; }
+  .fbbar [data-act="reset"], .fbbar .spacer, .fbbar .fbbar-phrase { display: none; }
 }
 @media (hover: none) {
   .fb { opacity: 1; }

@@ -93,6 +93,22 @@ Runs `scripts/check.sh` when the agent is about to stop (`on-stop.sh`). Exit 2 s
 }
 ```
 
+### Approval by word (mutating, opt-in)
+
+`approve-by-word.sh` (`hooks/examples/approve-by-word/`) turns `approve <slug>` / `pre-authorize <slug>` typed in the chat into an approval record, in two steps with a one-time code. It writes `specs/<slug>/approval.json` and a temp pending file; read its README before wiring it. The event takes no matcher. Add the nested-headless deny rules with it (`reference/harness-primitives.md` § Protected paths and deny rules).
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/approve-by-word.sh" } ] }
+    ]
+  }
+}
+```
+
+Codex: the same entry in `.codex/hooks.json` (`.codex/hooks/approve-by-word.sh`); whether the block reason stays out of the model's context is unverified, so test step 1 before relying on it.
+
 The other harnesses' stop events (Codex `Stop`, Cursor `stop`, Antigravity, OpenCode `session.idle`) and how each treats exit 2 and the `systemMessage` output are unverified: verify before wiring `on-stop.sh` there, and record the result in `reference/harness-primitives.md`.
 
 ## Codex CLI — `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`
@@ -132,10 +148,15 @@ Cursor has no pre-edit event with a rewritable payload for every edit path, so t
     ],
     "preCompact": [
       { "command": "SDD_HOOK_OUTPUT=plain .cursor/hooks/pre-compact-capture.sh" }
+    ],
+    "beforeSubmitPrompt": [
+      { "command": "SDD_HOOK_OUTPUT=cursor .cursor/hooks/approve-by-word.sh" }
     ]
   }
 }
 ```
+
+`beforeSubmitPrompt` runs the approval-by-word hook (opt-in, mutating; see its README). Cursor has no context output on this event, so after step 2 the agent sees only the message and reads `approval.json` itself. Verify the event and fields against the installed Cursor version.
 
 `CURSOR_PROJECT_DIR` is set by Cursor and picked up by the adapter. The `afterShellExecution` payload carries no exit status the scripts can rely on; wrap the command or set `SDD_HOOK_FAILED=1` from a wrapper if the failure signal matters. Verify field names against the installed Cursor version.
 
@@ -170,7 +191,7 @@ Antigravity matches on its tool names (`write_to_file`, `replace_file_content`, 
 }
 ```
 
-The project directory comes from the payload's `workspacePaths[0]`. Antigravity has no compaction event; the pre-compact scripts are not wired.
+The project directory comes from the payload's `workspacePaths[0]`. Antigravity has no compaction event; the pre-compact scripts are not wired. It has no prompt event either, so approval by word is not available: the developer approves with `scripts/approve.sh`.
 
 ## OpenCode — `.opencode/plugins/sdd-hooks.js`
 
@@ -210,6 +231,8 @@ export const SddHooks = async ({ directory }) => ({
   "session.compacted": async () => { run("post-compact-reorient.sh", {}, directory) },
 })
 ```
+
+Approval by word is not wired: OpenCode's `prompt` hook can rewrite a prompt but not reject it, so the developer approves with `scripts/approve.sh`.
 
 Verify the tool names (`write`, `edit`, `bash`) and argument keys (`filePath`, `content`, `command`) against the installed OpenCode version. Advisory output from `plain` mode goes to the plugin's stderr; surface it through the client API if the team wants it in the conversation.
 

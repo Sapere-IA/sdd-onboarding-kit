@@ -80,7 +80,7 @@ specs/<feature-slug>/
 Spec files are markdown — the source of truth (format: `{{HARNESS_DIR}}/skills/sdd-workflow/spec-format.md`).
 Render a spec for human review with `{{RENDER_COMMAND}} specs/<feature-slug>/` (Windows without `sh`: `scripts/render-spec.ps1`): it writes one page, `specs/<feature-slug>/spec.html`, a gitignored artifact — never hand-edit it.
 The developer reviews items on that page and saves `specs/<feature-slug>/feedback.md` (or pastes it in chat); when asked to read the feedback, apply it to the markdown sources, re-render, and delete the feedback file.
-Structured state (task status, approval) lives in `tasks.json`, not in spec files.
+Task status lives in `tasks.json` and approval records in `specs/<slug>/approval.json`, not in spec prose.
 
 ## Required SDD workflow
 

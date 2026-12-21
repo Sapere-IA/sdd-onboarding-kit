@@ -25,6 +25,8 @@
 - `decisions/architecture-decisions.template.md`
 - `decisions/rejected-options.template.md`
 - `decisions/workflow-decisions.template.md`
+- `hooks/examples/approve-by-word/README.md`
+- `hooks/examples/approve-by-word/approve-by-word.sh`
 - `hooks/examples/block-implementation-before-approval.sh`
 - `hooks/examples/failure-learning/README.md`
 - `hooks/examples/failure-learning/suggest-failure-learning.sh`

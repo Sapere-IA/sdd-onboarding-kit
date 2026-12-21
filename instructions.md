@@ -414,6 +414,14 @@ Do not enable tool-running hooks (such as `run-tests-after-edit`) before the too
 
 If the developer approves hooks, copy the required hook scripts into `scripts/` or `<harness-dir>/hooks/` (unchanged — the adapter block is part of the script), create the harness's wiring from `hooks/settings-snippets.md`, verify event names and payload fields against the installed harness version, and document the enabled hooks in `<harness-dir>/hooks/README.md` (from `templates/.claude/hooks/README.md.template`, filling `{{HARNESS_NAME}}` and `{{HOOK_WIRING_FILE}}`).
 
+**Approval by word** (`questions.md` §9, item 8) is the one mutating hook. If the developer enables it, do all of the following for each harness that supports it (Claude Code, Codex, Cursor):
+
+- Copy `hooks/examples/approve-by-word/approve-by-word.sh` and wire it to the prompt-submit event (`hooks/settings-snippets.md`, "Approval by word").
+- Add the nested-headless deny rules to every installed harness (next section).
+- In the `AGENTS.md` approval policy (`{{HUMAN_APPROVAL_POLICY}}`), say that `approve <slug>` in the chat works.
+
+If the developer declines, or the harness has no usable prompt event, the policy says to approve with `scripts/approve.sh <slug>` only, and agents offer only the command at the gate.
+
 Prefer hooks for deterministic constraints such as:
 
 - blocking implementation before spec approval;
@@ -433,7 +441,7 @@ Write `scripts/protected-paths.txt` from `scripts/protected-paths.txt.template`:
 Then generate, from that list:
 
 1. **CODEOWNERS**, when the developer chose a code host (`questions.md` §11). Use `templates/github/CODEOWNERS.template`: one line per entry, the pattern unchanged, followed by the owners.
-2. **Deny rules for every installed harness**, as in the table: one path rule per entry without `[review-only]`, plus the fixed rules (discard, merge, publish/deploy, approve, local settings, secret reads). For Claude Code, start from `templates/.claude/settings.json.template`, whose `deny` list holds the defaults. Write a "verify" cell only after checking it against the installed version. Otherwise record "deny rules: not available in `<harness>`".
+2. **Deny rules for every installed harness**, as in the table: one path rule per entry without `[review-only]`, plus the fixed rules (discard, merge, publish/deploy, approve, local settings, secret reads). When the approval hook is installed in any harness, also add the nested-headless rules for each harness that has it, to every installed harness. For Claude Code, start from `templates/.claude/settings.json.template`, whose `deny` list holds the defaults. Write a "verify" cell only after checking it against the installed version. Otherwise record "deny rules: not available in `<harness>`".
 
 **Write the deny rules last, in one edit per harness file, after every other file of the installation.** They take effect at once and would block the rest of the installation: the hook scripts, the settings file, and `scripts/check.sh` itself. Ask the developer first (`questions.md` §11.5). If they decline, record it in `decisions/answers.md`. `check.sh record` then reports the missing rules as blocked on a human until someone adds them.
 
@@ -467,7 +475,13 @@ After writing files:
 10. Verify the renderer works: run `sh scripts/render-spec.sh` against a template-instantiated sample spec folder (or the first real spec) and confirm `specs/<feature-slug>/spec.html` is produced without errors (Windows without `sh`: `scripts/render-spec.ps1`); confirm the `.gitignore` entries for rendered HTML and `specs/**/feedback.md` exist (unless the developer chose to commit rendered HTML).
 11. Verify `<harness-dir>/sdd-kit-manifest.json` exists, parses as JSON, records the kit version and the `harness` block, and covers the installed files (including copies in additional harness directories); verify `<harness-dir>/skills/sdd-update/SKILL.md` exists with no unresolved placeholders, and that `<harness-dir>/skills/bro/SKILL.md` and `<harness-dir>/skills/closing/SKILL.md` exist.
 12. Run `scripts/check.sh record` and confirm it reports nothing about `scripts/protected-paths.txt`, deny rules or CODEOWNERS. A declined deny-rule step shows up here as blocked on a human; that is expected and recorded.
-13. Run the structure validator with the harness directory set when it is not `.claude`: `SDD_HARNESS_DIR=<harness-dir> scripts/validate-sdd-structure.sh` (the PowerShell port takes the same variable). Verify that no installed file names a harness the project does not use, and that no installed file (other than per-harness tables) assumes one harness's commands.
+13. If the approval-by-word hook is enabled, prove it with a throwaway task in the target repository (a spec folder made from the templates, removed afterwards). The developer types the phrases; never pipe a payload into the hook yourself, because you would see the code:
+    - `approve <slug>` blocks the message and shows a code;
+    - `approve <slug> <code>` writes a record that `scripts/check.sh record` accepts;
+    - an unknown slug, a wrong code, and a code reused after a spec edit are each blocked and write nothing.
+
+    Then search the harness's transcript and prompt-history files for the code. If it is there, add `Read` deny rules on those **files** (the session transcripts, the prompt-history file), never on the folder that also holds the harness's project memory, and report what you added. These rules guard against accidents only: a shell command can still read the files.
+14. Run the structure validator with the harness directory set when it is not `.claude`: `SDD_HARNESS_DIR=<harness-dir> scripts/validate-sdd-structure.sh` (the PowerShell port takes the same variable). Verify that no installed file names a harness the project does not use, and that no installed file (other than per-harness tables) assumes one harness's commands.
 
 ## Phase 6 — Final onboarding summary
 

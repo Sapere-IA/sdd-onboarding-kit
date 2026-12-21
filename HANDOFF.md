@@ -2,13 +2,14 @@
 
 Session state for working **on this kit**, not for projects that install it. The `closing` skill replaces the `## Resume here
 
-- **Updated:** 2026-12-21
+- **Updated:** 2026-12-21 (branch `v4`)
 - **Current work:** v4.0.0, "enforcement in the setup" (plan in `todolist.md`, source `reference/best-practices-guide.md` GUIDE v6 §§5, 6, 8, 12). Done so far:
   - approval records: `scripts/approve.sh`, shared library `scripts/sdd-bar.sh`, approval moved out of `tasks.json`, the gate defined in `task-state-machine.md` § Approval, goblin-mode on `pre-authorized` records;
   - `scripts/check.sh` (`record` / `all`, exit 0/1/3), the Stop hook `hooks/examples/on-stop.sh`, the block-implementation hook reading `approval.json`, `run-tests-after-edit` demoted.
   - protected paths: `scripts/protected-paths.txt.template`, `templates/github/CODEOWNERS.template`, default deny rules in `templates/.claude/settings.json.template`, the sync check in `check.sh record` (exit 3 on drift), `reference/harness-primitives.md` § Protected paths and deny rules, installer Phase 3/4/5 and `questions.md` §11.
+  - approval by word: `hooks/examples/approve-by-word/` (two steps, one-time code), `approve.sh --dry-run`, wiring for Claude Code/Codex/Cursor, nested-headless deny rules, installer question and Phase 5 proof, review-page phrase button. Hook tested in a scratch repo with macOS bash 3.2 (pass-through, near misses, step 1, wrong/expired/reused code, other session, changed spec, pre-authorize, Cursor output); **not yet tried live in a Claude Code session**.
   - Tested by hand in scratch repos (approve, check: 14 scenarios, on-stop, block hook, spec-drift, validator block); CI checks and shellcheck pass locally. **`validate-sdd-structure.ps1` is untested** (no `pwsh` here).
-- **Next action:** approval by word (`hooks/examples/approve-by-word/`, the prompt-submit hook, plus the nested-headless deny rules). Then CI templates, the `Unit:` trailer in the commit template, and the remaining sections.
+- **Next action:** the remaining hook-wiring task (exec form for every snippet; test one `command` + `args` wiring live first), then CI templates and the branch-protection checklist, the `Unit:` trailer in the commit template, and the remaining sections of `todolist.md`.
 - **Before release (must):** install wiring for `approve.sh`, `sdd-bar.sh`, `check.sh`, `on-stop.sh` (`instructions.md`, `output-project-structure.md`, validator file lists); the 3.x → 4.0.0 migration in `sdd-update` (without it an updated 3.x project loses its gate); convert the hook snippets to exec form (`command` + `args`, documented by Claude Code 2026-12-21; no `bash` + `args` example in the docs, so test one wiring live first).
 - **Blockers / waiting on:** RDD's reply in `../rdd-sdd-chat/sdd-approve-entry-point/` (01-sdd.md, `Status: OPEN`) on the GUIDE wording for dropping the `approve.ps1` twin. Until it agrees, `reference/best-practices-guide.md` still says SDD ships a `.ps1` twin; the decision itself is the developer's and stands.
 - **Uncommitted work:** none.

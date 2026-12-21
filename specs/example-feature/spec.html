@@ -325,6 +325,9 @@ details.collapse .collapse-body { padding: 0 12px 4px; }
 .seg + .seg { border-left: 1px solid var(--line); }
 .seg.on[data-verdict="approve"] { background: var(--ok); color: var(--accent-ink); }
 .seg.on[data-verdict="request_changes"] { background: var(--warn); color: var(--accent-ink); }
+.fbbar .fbbar-phrase { font-family: var(--mono); font-size: 0.74rem; padding: 4px 8px; border-color: transparent; color: var(--muted); }
+.fbbar .fbbar-phrase:hover { color: var(--text-2); border-color: var(--line); }
+@media (max-width: 1180px) { .fbbar-summary { display: none; } }
 .fbbar-note, .fbbar-hint { padding-bottom: 10px; }
 .fbbar-note[hidden], .fbbar-hint[hidden] { display: none; }
 .fbbar-hint { font-size: 0.86rem; color: var(--text-2); }
@@ -344,7 +347,7 @@ details.collapse .collapse-body { padding: 0 12px 4px; }
   .stat-value { font-size: 1.1rem; }
   .fbbar-inner { gap: 6px; padding-top: 8px; padding-bottom: 8px; }
   .fbbar .btn, .fbbar .seg { padding: 5px 10px; font-size: 0.8rem; }
-  .fbbar [data-act="reset"], .fbbar .spacer { display: none; }
+  .fbbar [data-act="reset"], .fbbar .spacer, .fbbar .fbbar-phrase { display: none; }
 }
 @media (hover: none) {
   .fb { opacity: 1; }
@@ -531,7 +534,7 @@ Unit tests on `recent()` for AT1, AT2, EDGE-001 and EDGE-002; a parser test for 
 
 ## Documentation targets
 
-`README.md` — the `notes` command table.
+- `README.md` — the `notes` command table.
 
 ## Risks and rollback
 
@@ -1557,6 +1560,7 @@ Decision: [!pending TODO]
       '<div class="verdict" role="group" aria-label="Verdict">' +
       '<button type="button" class="seg" data-verdict="approve">Approve</button>' +
       '<button type="button" class="seg" data-verdict="request_changes">Request changes</button></div>' +
+      '<button type="button" class="btn btn-ghost fbbar-phrase" data-act="phrase" title="Approving is a chat phrase or a command, not this page. Click to copy.">approve ' + escapeHtml(slug) + '</button>' +
       '<button type="button" class="btn btn-ghost" data-act="note">Note</button>' +
       '<span class="spacer"></span>' +
       '<button type="button" class="btn btn-ghost" data-act="reset" title="Clear all feedback">Reset</button>' +
@@ -1582,7 +1586,15 @@ Decision: [!pending TODO]
       var b = e.target.closest('button');
       if (!b) return;
       var v = b.getAttribute('data-verdict');
-      if (v) { state.verdict = state.verdict === v ? 'none' : v; saveState(); return; }
+      if (v) {
+        state.verdict = state.verdict === v ? 'none' : v;
+        saveState();
+        if (state.verdict === 'approve') {
+          say('Approving is not this file: send <code>approve ' + escapeHtml(slug) + '</code> as the whole chat message (click it to copy), ' +
+            'or run <code>scripts/approve.sh ' + escapeHtml(slug) + '</code> in a terminal.');
+        }
+        return;
+      }
       var act = b.getAttribute('data-act');
       var md = feedbackMarkdown(slug, order);
       if (act === 'note') { noteBox.hidden = !noteBox.hidden; if (!noteBox.hidden) noteArea.focus(); }
@@ -1598,6 +1610,17 @@ Decision: [!pending TODO]
         } else { fallbackCopy(md); done(); }
       }
       if (act === 'save') saveFile(md, slug, say);
+      if (act === 'phrase') {
+        var phrase = 'approve ' + slug;
+        var tell = function () {
+          say('Copied <code>' + escapeHtml(phrase) + '</code>. To approve, send it as the whole chat message, then type the line with the code it shows you. ' +
+            'Without the approval hook, run <code>scripts/approve.sh ' + escapeHtml(slug) + '</code> in a terminal. ' +
+            'The Approve button only marks this feedback; it does not approve the spec.');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(phrase).then(tell, function () { fallbackCopy(phrase); tell(); });
+        } else { fallbackCopy(phrase); tell(); }
+      }
     });
 
     listeners.push(function () {

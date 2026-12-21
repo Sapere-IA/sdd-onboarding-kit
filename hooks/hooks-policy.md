@@ -22,9 +22,9 @@ Hook support differs per harness (`reference/harness-primitives.md`):
 
 | Harness | Hook mechanism | Kit support |
 | --- | --- | --- |
-| Claude Code | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `PreCompact`, `SessionStart`) | Full: scripts + wiring snippets |
+| Claude Code | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `PreCompact`, `SessionStart`, `Stop`, `UserPromptSubmit`) | Full: scripts + wiring snippets |
 | Codex CLI | `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`; same events, payload and exit codes as Claude Code; loads once the project is trusted | Full: same snippets as Claude Code |
-| Cursor | `.cursor/hooks.json` (`preToolUse`, `afterFileEdit`, `beforeShellExecution`, `afterShellExecution`, `preCompact`, `sessionStart`) | Full: scripts read Cursor payloads; `SDD_HOOK_OUTPUT=cursor` for JSON denies |
+| Cursor | `.cursor/hooks.json` (`preToolUse`, `afterFileEdit`, `beforeShellExecution`, `afterShellExecution`, `preCompact`, `sessionStart`, `beforeSubmitPrompt`) | Full: scripts read Cursor payloads; `SDD_HOOK_OUTPUT=cursor` for JSON denies |
 | Antigravity | `.agents/hooks.json` (`PreToolUse`, `PostToolUse`; tool names `write_to_file`, `replace_file_content`, `run_command`) | Full: scripts read `toolCall` payloads; `SDD_HOOK_OUTPUT=antigravity` |
 | OpenCode | JavaScript plugins in `.opencode/plugins/` (`tool.execute.before/after`) — no shell hooks | Via a small plugin that shells out to the same scripts (snippet provided) |
 | Other | none | Nothing installed; rules stay instruction-level (the kit's default posture) |
@@ -92,7 +92,7 @@ Can stop a tool call or the agent's stop (non-zero exit or a deny decision). Wri
 
 ### Mutating
 
-Runs commands that change files or state (formatters that rewrite code, generators, anything with side effects beyond reading). **The kit ships no mutating hook.** Adding one requires explicit opt-in: the developer must approve it knowing exactly what it changes, and the hook's README must document every side effect.
+Runs commands that change files or state (formatters that rewrite code, generators, anything with side effects beyond reading). The kit ships one: `approve-by-word/`, which appends the developer's approval record to `specs/<slug>/approval.json` and keeps a pending file in the temp directory. Every mutating hook requires explicit opt-in: the developer must approve it knowing exactly what it changes, and the hook's README must document every side effect.
 
 ### Dangerous
 
@@ -113,6 +113,7 @@ All of these are **examples, disabled by default**. None is enabled by installin
 | `pre-compact-capture/` | Advisory | Reminds before compaction that durable state belongs in artifacts; never blocks, never writes. |
 | `targeted-validation/` | Advisory | Suggests (default) or runs targeted checks for changed files; never blocks. |
 | `spec-drift/` | Blocking (opt-in) / Advisory (default) | `DRIFT_MODE=warn` warns; `DRIFT_MODE=block` blocks edits outside the approved task scope. |
+| `approve-by-word/` | Mutating | Prompt-submit hook. `approve <slug>` blocks the message and shows the developer a summary and a one-time code; `approve <slug> <code>` runs `scripts/approve.sh --via prompt`. Writes `specs/<slug>/approval.json` (through the script) and `${TMPDIR:-/tmp}/sdd-approve-<session_id>.pending` (the code's hash only). Off by default; the installer offers it. |
 | `on-stop.sh` | Blocking | Runs `scripts/check.sh` at Stop (`record`; `all` remotely or when opted in); exit 2 on agent-fixable failures, at most 3 times per session; writes only its temp retry counter. |
 
 ## Project-specific requirement

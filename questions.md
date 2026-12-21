@@ -153,6 +153,7 @@ Potential hooks:
 5. Block destructive shell commands.
 6. Validate task state transitions.
 7. Notify when the agent is waiting for human approval.
+8. Approval by word (`hooks/examples/approve-by-word/`): the developer approves by typing `approve <slug>` in the chat, then the one-time code the hook shows them. It is the only kit hook that writes project files: the approval record, plus a pending file in the temp directory. Default: recommended for Claude Code, Codex and Cursor. OpenCode and Antigravity have no usable prompt event, so there the developer approves with `scripts/approve.sh`. Enabling it also adds deny rules on starting a nested headless agent (`claude -p`, `codex exec`, …) to every installed harness.
 
 Hook support depends on the harness (`reference/harness-primitives.md`): Claude Code and Codex share the same hook format; Cursor and Antigravity have their own `hooks.json`; OpenCode needs a small JavaScript plugin; other harnesses may have none, in which case the rules stay instruction-only. The kit's hook scripts work unchanged in every harness that has hooks; only the wiring differs (`hooks/settings-snippets.md`).
 
