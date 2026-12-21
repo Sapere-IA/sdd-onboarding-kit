@@ -17,7 +17,7 @@ Session state for working **on this kit**, not for projects that install it. The
 
 Open:
 
-- None.
+1. Git policy vs. the branch rule on `main`. `AGENTS.md` says to commit to `main` and push; GitHub has a rule "Changes must be made through a pull request", and every push this session went through only because the account can bypass it. Either drop the rule or change the policy (v4.0.0 work on a branch with a PR).
 
 Settled:
 
