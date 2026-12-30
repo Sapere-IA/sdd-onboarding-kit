@@ -54,6 +54,13 @@ Work since the last release (v4.0.0 on branch `v4`). This is not a release yet: 
 - The installer adds `specs/.gitkeep`: git doesn't store an empty folder, so the check failed in CI on a new project's first pull request.
 - `sdd-update` gains the 3.x → 4.0.0 migration, a way to update protected files (the agent stages them, the developer copies them), and a smoke test at the end of every update.
 - Fixes from the first migration run by an agent (a sample 3.2.0 Claude Code project). `sdd-update` clones the kit with its history, because merging adapted files needs the installed version and `--depth 1` left it out. It also says to merge the update before any task branch, and `check.sh` explains that case instead of only telling the agent to undo the files. The `AGENTS.md` template names both branch patterns that `check.sh` accepts, so an update doesn't rename a project's branches.
+- `reference/harness-primitives.md`: the Codex, Cursor and OpenCode columns rechecked against the vendors' docs on 2026-12-30, now with deny rules for each. Cursor is documented as Grok Build, with an app and a `grok` terminal that load different files. OpenCode V2 renamed its permission keys and needs new plugins.
+- Fixes from that recheck:
+  - **Codex: the approval hook blocked the spec itself.** Codex sends file edits as a patch without a `file_path`, so every edit before approval was refused, spec files included. The hook adapter now reads the paths from the patch (`sdd_files`), and the hooks check every file in it. The smoke test covers this case.
+  - Codex hooks are wired from the git root, so they also work in a session started in a subfolder.
+  - Codex ignores `sandbox_mode` and `mcp_servers` in an agent file: `leader` and `reviewer` are read-only there by instruction only, and the Playwright MCP goes in the project config.
+  - `SDD_HOOK_OUTPUT=cursor` blocks in Cursor's terminal too, which let the edit through before, and `on-stop.sh` sends the agent back in Cursor's app.
+  - The OpenCode plugin works in V1 (1.18.29 or newer) and V2, and covers the `patch` tool, which skipped the approval guard.
 
 ### Migration (from 3.x)
 

@@ -92,8 +92,8 @@ files `approve.sh --dry-run` reads.
 | Harness | Event | Block | After step 2 | Status |
 |---|---|---|---|---|
 | Claude Code | `UserPromptSubmit` | `{"decision":"block","reason":…}`: the reason is shown to the developer (with the original prompt under it) and saved in the transcript, but not sent to the model | `systemMessage` to the developer, `additionalContext` to the agent | tested live 2026-12-30 (2.1.358) |
-| Codex CLI | `UserPromptSubmit` | same JSON | same JSON | verify that `reason` stays out of the model's context, and the behavior under `codex exec` |
-| Cursor | `beforeSubmitPrompt` (`SDD_HOOK_OUTPUT=cursor`) | `{"continue":false,"user_message":…}` | `{"continue":true}`. No context output: the agent sees the message `approve <slug> <code>` and reads `approval.json` | verify (docs page moved) |
+| Codex CLI | `UserPromptSubmit` | same JSON | same JSON | not tested live; the docs (2026-12-30) don't say whether `reason` stays out of the model's context. The hook runs only after the developer trusts it in `/hooks` |
+| Cursor | `beforeSubmitPrompt` (`SDD_HOOK_OUTPUT=cursor`) | `{"continue":false,"user_message":…}` for the app, plus `decision` and `reason` for the terminal | `{"continue":true}`. No context output: the agent sees the message `approve <slug> <code>` and reads `approval.json` | not tested live. Terminal docs (2026-12-30): the reason is shown to the developer and not added to the model's context; the app's don't say, and the terminal's field name for the prompt is not documented |
 | OpenCode | none usable: the `prompt` hook has no rejection | — | — | approve with the command |
 | Antigravity | none: no prompt event | — | — | approve with the command |
 

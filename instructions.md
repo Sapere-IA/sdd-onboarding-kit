@@ -274,12 +274,12 @@ The **body** of each file is the role and is copied unchanged apart from project
 
 - Claude Code: keep `name`, `description`, `tools` as shipped. `leader` and `reviewer` ship without `Edit` and `Write`; don't add them back.
 - Cursor: `name`, `description`; replace `tools:` with `readonly: true` for `leader` and `reviewer`.
-- OpenCode: `description`, `mode: subagent`; express the tool restriction as `permission:` (`edit: deny`, `bash: deny` for `leader`; `edit: deny` for `reviewer`).
+- OpenCode: `description`, `mode: subagent`; deny the tools: in V2 a `permissions` list with `{action: edit, resource: "*", effect: deny}`, plus the same for `shell` in `leader`; in V1 `permission:` with `edit: deny`, plus `bash: deny` in `leader`. V2 reads the V1 form too.
 - Antigravity: `name`, `description`, `subagent: true`; map `tools:` to the harness's tool names or omit it.
-- Codex CLI: one `.toml` per role with `name`, `description`, `developer_instructions = """<the markdown body>"""`, and `sandbox_mode = "read-only"` for `leader` and `reviewer`.
+- Codex CLI: one `.toml` per role with `name`, `description`, `developer_instructions = """<the markdown body>"""`. A `sandbox_mode` in this file has no effect, so for `leader` and `reviewer` start the instructions with "Do not edit files."
 - A harness without subagents: keep the markdown files as role definitions under `<harness-dir>/agents/` and add the role-fallback line to `{{HARNESS_NOTES}}` in `AGENTS.md`.
 
-`leader` and `reviewer` are read-only in every harness, and the main conversation writes `review.md` and the task status from the reviewer's report. `reviewer` keeps a shell to run checks, and in most harnesses a shell can still write: that part is enforced by instruction, plus `scripts/check.sh record` for approved specs and scope.
+`leader` and `reviewer` are read-only in every harness (in Codex by instruction only), and the main conversation writes `review.md` and the task status from the reviewer's report. `reviewer` keeps a shell to run checks, and in most harnesses a shell can still write: that part is enforced by instruction, plus `scripts/check.sh record` for approved specs and scope.
 
 Verify the frontmatter fields against the installed harness version before finalizing; if the harness ignores unknown keys, keeping the kit's fields is acceptable.
 
@@ -289,7 +289,7 @@ If the project already has agents with these names, merge carefully or ask befor
 
 ### Optional browser tester
 
-Only if the developer chose option 2 in `questions.md` §18, copy and adapt `agents/optional/browser-tester.md` to `<harness-dir>/agents/browser-tester` in the harness's agent format. Where the harness supports per-agent MCP declarations (Claude Code `mcpServers` frontmatter, Codex `[mcp_servers.<name>]` in the agent TOML), the Playwright MCP stays declared inline in the agent — do not add it to the project MCP config (see `mcps/playwright-policy.md`). Where it does not (Cursor, OpenCode, Antigravity), declare it in the harness's MCP config file and keep the agent's rules about when it may be used. Vendor that policy to `<harness-dir>/reference/playwright-policy.md` and rewrite the agent's link to it per "Referenced policy files" below. Verify the MCP declaration syntax and the Playwright launch command against the installed harness version before finalizing the file. For option 3, record the setup reference in the project's docs without configuring anything.
+Only if the developer chose option 2 in `questions.md` §18, copy and adapt `agents/optional/browser-tester.md` to `<harness-dir>/agents/browser-tester` in the harness's agent format. Where the harness supports per-agent MCP declarations (Claude Code `mcpServers` frontmatter), the Playwright MCP stays declared inline in the agent — do not add it to the project MCP config (see `mcps/playwright-policy.md`). Where it does not (Codex, Cursor, OpenCode, Antigravity), declare it in the harness's MCP config file and keep the agent's rules about when it may be used. Vendor that policy to `<harness-dir>/reference/playwright-policy.md` and rewrite the agent's link to it per "Referenced policy files" below. Verify the MCP declaration syntax and the Playwright launch command against the installed harness version before finalizing the file. For option 3, record the setup reference in the project's docs without configuring anything.
 
 ### Skill
 

@@ -14,7 +14,8 @@
 #   - replaces tasks.json with one made-up task, sdd-smoke;
 #   - replaces scripts/run-*.sh with stubs, so no project code runs and missing
 #     dependencies don't matter. Run the project's real commands separately;
-#   - feeds the installed hooks the payload Claude Code would send.
+#   - feeds the installed hooks the payload Claude Code would send, and Codex's
+#     patch payload to the approval gate.
 # It doesn't prove that the harness calls the hooks: that takes a live session.
 # The approval hook's one-time code is never printed.
 #
@@ -108,10 +109,23 @@ printf -- '---\ntitle: Acceptance tests — Smoke test\n---\n\nAT-001 covers REQ
 save "smoke task"
 
 payload() { jq -n --arg f "$copy/sdd-smoke/work.txt" --arg d "$copy" '{session_id: "smoke", cwd: $d, hook_event_name: "PreToolUse", tool_name: "Write", tool_input: {file_path: $f, content: "x"}}'; }
+patch_payload() {  # the shape Codex sends: paths only inside the patch text
+  local p='*** Begin Patch' f
+  for f in "$@"; do p="$p
+*** Update File: $f
+@@
++x"; done
+  jq -n --arg c "$p
+*** End Patch" --arg d "$copy" '{session_id: "smoke", cwd: $d, hook_event_name: "PreToolUse", tool_name: "apply_patch", tool_input: {command: $c}}'
+}
 gate=$(hook_file block-implementation-before-approval.sh || true)
 if [ -n "$gate" ]; then
   payload > "$work/in.json"; run_in bash "$gate"
   expect "approval gate hook, task not approved" 2 "$rc" "$out"
+  patch_payload "specs/$slug/design.md" > "$work/in.json"; run_in bash "$gate"
+  expect "approval gate hook, a patch to the spec" 0 "$rc" "$out"
+  patch_payload "specs/$slug/design.md" sdd-smoke/work.txt > "$work/in.json"; run_in bash "$gate"
+  expect "approval gate hook, a patch to the spec and to code" 2 "$rc" "$out"
 else
   skip "approval gate hook: not installed"
 fi

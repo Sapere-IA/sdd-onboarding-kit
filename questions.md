@@ -361,7 +361,7 @@ Notes:
   agent) — but install only on confirmation.
 - Option 2 installs `agents/optional/browser-tester.md` with the
   Playwright MCP declared inline in the agent where the harness supports
-  per-agent MCPs (Claude Code, Codex) — the main conversation never gets
+  per-agent MCPs (Claude Code) — the main conversation never gets
   browser tools; elsewhere it goes into the harness MCP config with the
   same usage rules (see `mcps/playwright-policy.md`).
 - Option 3 records the setup reference from `mcps/playwright-policy.md`

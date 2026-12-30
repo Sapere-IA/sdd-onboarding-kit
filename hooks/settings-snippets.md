@@ -109,37 +109,57 @@ Runs `scripts/check.sh` when the agent is about to stop (`on-stop.sh`). Exit 2 s
 }
 ```
 
-Codex: the same entry in `.codex/hooks.json`, with `"command": ".codex/hooks/approve-by-word.sh"` and no `args`; whether the block reason stays out of the model's context is unverified, so test step 1 before relying on it.
+Codex: the same entry in `.codex/hooks.json`, in the Codex command form (below). Its docs don't say whether the block reason stays out of the model's context, so test step 1 before relying on it.
 
-The other harnesses' stop events (Codex `Stop`, Cursor `stop`, Antigravity, OpenCode `session.idle`) and how each treats exit 2 and the `systemMessage` output are unverified: verify before wiring `on-stop.sh` there, and record the result in `reference/harness-primitives.md`.
+`on-stop.sh` in the other harnesses (docs 2026-12-30): Codex `Stop` treats exit 2 like Claude Code, so the same entry works. Cursor's app continues only on a `followup_message`, which the script prints with `SDD_HOOK_OUTPUT=cursor`; its terminal ignores the output of `Stop`, so there CI is the only check. OpenCode has no blocking stop event. Antigravity: unverified.
 
 ## Codex CLI — `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`
 
-Codex hooks use the same events (`PreToolUse`, `PostToolUse`, `PreCompact`, `SessionStart`, `SubagentStart`), the same stdin payload (`tool_name`, `tool_input.file_path`, `tool_input.command`, `cwd`) and the same exit-code semantics (exit 2 blocks) as Claude Code. Copy the Claude Code snippets into `.codex/hooks.json`, replacing each `command` + `args` pair with one `command` string (`"command": ".codex/hooks/<script>.sh"`). Inline TOML equivalent:
+Codex uses the same events (`PreToolUse`, `PostToolUse`, `PreCompact`, `SessionStart`, `SubagentStart`, `Stop`, `UserPromptSubmit`), nesting and exit codes (exit 2 blocks) as Claude Code. Copy the Claude Code snippets into `.codex/hooks.json` and replace each `command` + `args` pair with one `command` string that starts from the repository root, because Codex runs hooks in the folder the session started in:
 
-```toml
-[[hooks.PreToolUse]]
-matcher = "Edit|Write"
-
-[[hooks.PreToolUse.hooks]]
-type = "command"
-command = ".codex/hooks/block-implementation-before-approval.sh"
-timeout = 30
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "r=$(git rev-parse --show-toplevel) && SDD_PROJECT_DIR=\"$r\" bash \"$r/.codex/hooks/block-implementation-before-approval.sh\"", "timeout": 30 }
+        ]
+      }
+    ]
+  }
+}
 ```
 
-Project-level Codex hooks load only after the project is trusted; the developer reviews them with `/hooks` on first start. Verify tool names in matchers (`Edit|Write`, `Bash`) against the installed Codex version.
+- **File edits** go through `apply_patch`. The matchers `Edit` and `Write` match it, but the payload has the patch text in `tool_input.command` and no `file_path`; one patch can change several files. The adapter reads the paths from the patch.
+- **Trust:** project hooks load only in a trusted project, and Codex skips each new or changed hook until the developer trusts it in `/hooks`. After every kit update that changes the wiring, they do it again. `codex exec` skips untrusted hooks too.
+- **PreCompact:** the documented way to stop a compaction is `{"continue": false}`, not exit 2, so use the capture hook in `warn` mode.
+- Use `hooks.json` or `[hooks]` in `config.toml`, not both: Codex loads both and warns.
 
 ## Cursor — `.cursor/hooks.json`
 
-Cursor has no pre-edit event with a rewritable payload for every edit path, so the approval guard is wired to `preToolUse` (tool `Write`) and `afterFileEdit`; `beforeShellExecution` carries the command. Set `SDD_HOOK_OUTPUT=cursor` when the hook should deny through Cursor's JSON (`exit 2` also blocks).
+Cursor's docs now live at `docs.grok.com/build` under the name Grok Build, with two surfaces that read hooks differently (docs 2026-12-30):
+
+| | App (Agents Window) | Terminal (`grok`) |
+| --- | --- | --- |
+| Reads | `.cursor/hooks.json`, and `.claude/settings.json` (setting on by default) | `.grok/hooks/*.json`, `.cursor/hooks.json` and `.claude/settings.json` |
+| Trust | the workspace | `/hooks-trust`, or `--trust` at launch |
+| Payload | snake_case, as below | camelCase: `toolName`, `toolInput`, `workspaceRoot`, `sessionId` |
+| Deny | `{"permission":"deny"}` or exit 2 | `{"decision":"deny"}` or exit 2 |
+| A hook that crashes or times out | allows, unless `failClosed: true` | same; the default `PreToolUse` timeout is 5 seconds |
+
+`SDD_HOOK_OUTPUT=cursor` prints both deny shapes and exits 2, so one `.cursor/hooks.json` serves both. The field names inside the terminal's `toolInput` are not documented: test the guard there before relying on it. When the project also has the Claude Code wiring, both surfaces run it as well, so each hook runs twice; install the wiring for one of the two.
+
+The approval guard is wired to `preToolUse` (tool `Write`) with `failClosed`; `beforeShellExecution` carries the command.
 
 ```json
 {
   "version": 1,
   "hooks": {
     "preToolUse": [
-      { "matcher": "Write", "command": "SDD_HOOK_OUTPUT=cursor .cursor/hooks/block-implementation-before-approval.sh" },
-      { "matcher": "Write", "command": "SDD_HOOK_OUTPUT=cursor .cursor/hooks/validate-spec-before-status-change.sh" },
+      { "matcher": "Write", "command": "SDD_HOOK_OUTPUT=cursor .cursor/hooks/block-implementation-before-approval.sh", "timeout": 30, "failClosed": true },
+      { "matcher": "Write", "command": "SDD_HOOK_OUTPUT=cursor .cursor/hooks/validate-spec-before-status-change.sh", "timeout": 30, "failClosed": true },
       { "matcher": "Write", "command": "SDD_HOOK_OUTPUT=cursor .cursor/hooks/spec-drift.sh" }
     ],
     "afterFileEdit": [
@@ -153,12 +173,15 @@ Cursor has no pre-edit event with a rewritable payload for every edit path, so t
     ],
     "beforeSubmitPrompt": [
       { "command": "SDD_HOOK_OUTPUT=cursor .cursor/hooks/approve-by-word.sh" }
+    ],
+    "stop": [
+      { "command": "SDD_HOOK_OUTPUT=cursor .cursor/hooks/on-stop.sh", "timeout": 600 }
     ]
   }
 }
 ```
 
-`beforeSubmitPrompt` runs the approval-by-word hook (opt-in, mutating; see its README). Cursor has no context output on this event, so after step 2 the agent sees only the message and reads `approval.json` itself. Verify the event and fields against the installed Cursor version.
+`beforeSubmitPrompt` runs the approval-by-word hook (opt-in, mutating; see its README). Cursor has no context output on this event, so after step 2 the agent sees only the message and reads `approval.json` itself. In the terminal, the block reason is shown to the developer and not added to the model's context; the app's docs don't say, so test step 1 there. `preCompact` can't block in either.
 
 `CURSOR_PROJECT_DIR` is set by Cursor and picked up by the adapter. The `afterShellExecution` payload carries no exit status the scripts can rely on; wrap the command or set `SDD_HOOK_FAILED=1` from a wrapper if the failure signal matters. Verify field names against the installed Cursor version.
 
@@ -197,46 +220,66 @@ The project directory comes from the payload's `workspacePaths[0]`. Antigravity 
 
 ## OpenCode — `.opencode/plugins/sdd-hooks.js`
 
-OpenCode runs JavaScript plugins instead of shell hooks. This plugin forwards the same scripts through the explicit-override interface (no stdin); a non-zero exit blocks the tool call.
+OpenCode runs JavaScript plugins instead of shell hooks. V1 plugins don't run in V2, and V2 changed the tool arguments (`path` instead of `filePath`), so this file has both entry points: V1 (1.18.29 or newer) calls `server()`, V2 calls `setup()`. It forwards the same scripts through the explicit-override interface (no stdin); a non-zero exit blocks the tool call.
 
 ```js
 // .opencode/plugins/sdd-hooks.js — forwards SDD hook scripts (kit-provided, adapt paths)
 import { execFileSync } from "node:child_process"
 
 const HOOKS = ".opencode/hooks"
+const GUARDS = ["block-implementation-before-approval.sh", "validate-spec-before-status-change.sh", "spec-drift.sh"]
+
 const run = (script, env, directory) => {
   try {
-    const out = execFileSync("bash", [`${HOOKS}/${script}`], {
+    execFileSync("bash", [`${HOOKS}/${script}`], {
       cwd: directory, env: { ...process.env, SDD_PROJECT_DIR: directory, SDD_HOOK_OUTPUT: "plain", ...env },
       stdio: ["ignore", "pipe", "pipe"],
     })
-    return { ok: true, out: String(out) }
   } catch (e) {
-    return { ok: false, out: String(e.stderr || e.message) }
+    return String(e.stderr || e.message)
   }
 }
 
-export const SddHooks = async ({ directory }) => ({
-  "tool.execute.before": async (input, output) => {
-    if (["write", "edit"].includes(input.tool)) {
-      const env = { SDD_HOOK_FILE: output.args.filePath, SDD_HOOK_CONTENT: output.args.content ?? output.args.newString ?? "" }
-      for (const s of ["block-implementation-before-approval.sh", "validate-spec-before-status-change.sh", "spec-drift.sh"]) {
-        const r = run(s, env, directory)
-        if (!r.ok) throw new Error(r.out)
-      }
+// The edit as SDD_HOOK_* variables, or undefined when the tool doesn't edit files.
+const edit = (tool, args = {}) => {
+  if (["patch", "apply_patch"].includes(tool)) return { SDD_HOOK_COMMAND: args.patchText ?? "" }
+  if (["write", "edit"].includes(tool))
+    return { SDD_HOOK_FILE: args.path ?? args.filePath ?? "", SDD_HOOK_CONTENT: args.content ?? args.newString ?? "" }
+}
+const before = (tool, args, directory) => {
+  const env = edit(tool, args)
+  if (!env) return
+  for (const script of GUARDS) {
+    const reason = run(script, env, directory)
+    if (reason) throw new Error(reason)
+  }
+}
+const after = (tool, args, directory) => {
+  const env = edit(tool, args)
+  if (env) run("targeted-validation.sh", env, directory)
+  if (["bash", "shell"].includes(tool))
+    run("suggest-failure-learning.sh", { SDD_HOOK_COMMAND: args?.command ?? "", SDD_HOOK_TOOL: "bash" }, directory)
+}
+
+export default {
+  id: "sdd-hooks",
+  async setup(ctx) { // V2
+    const directory = ctx.location.directory
+    await ctx.tool.hook("execute.before", (event) => before(event.tool, event.input, directory))
+    await ctx.tool.hook("execute.after", (event) => after(event.tool, event.input, directory))
+  },
+  async server({ directory }) { // V1
+    return {
+      "tool.execute.before": async (input, output) => before(input.tool, output.args, directory),
+      "tool.execute.after": async (input) => after(input.tool, input.args, directory),
     }
   },
-  "tool.execute.after": async (input, output) => {
-    if (["write", "edit"].includes(input.tool)) run("targeted-validation.sh", { SDD_HOOK_FILE: output.args?.filePath }, directory)
-    if (input.tool === "bash") run("suggest-failure-learning.sh", { SDD_HOOK_COMMAND: output.args?.command, SDD_HOOK_TOOL: "bash" }, directory)
-  },
-  "session.compacted": async () => { run("post-compact-reorient.sh", {}, directory) },
-})
+}
 ```
 
-Approval by word is not wired: OpenCode's `prompt` hook can rewrite a prompt but not reject it, so the developer approves with `scripts/approve.sh`.
+Remove the scripts the project didn't install from `GUARDS` and `after`: a missing script counts as a block. Advisory output goes nowhere here; surface it through the client API if the team wants it in the conversation. The compaction hooks are not wired.
 
-Verify the tool names (`write`, `edit`, `bash`) and argument keys (`filePath`, `content`, `command`) against the installed OpenCode version. Advisory output from `plain` mode goes to the plugin's stderr; surface it through the client API if the team wants it in the conversation.
+Approval by word is not wired: the `prompt` hook can rewrite a prompt but has no way to reject it (docs 2026-12-30), so the developer approves with `scripts/approve.sh`.
 
 ## Warning
 

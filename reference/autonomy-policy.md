@@ -140,8 +140,8 @@ accept. Such a mode asks less often, and blocks the risky actions.
 | Harness | Use | Avoid | Sandbox |
 | --- | --- | --- | --- |
 | Claude Code | `auto` mode: `permissions.defaultMode: "auto"` in the developer's **user** settings (ignored in the project's settings files) | `bypassPermissions` | Off by default: `/sandbox`. macOS, Linux, WSL2 |
-| Codex CLI | `sandbox_mode = "workspace-write"`, `approval_policy = "on-request"`, `approvals_reviewer = "auto_review"` | `--dangerously-bypass-approvals-and-sandbox` (`--yolo`) | On by default, covers edits and commands, no network |
-| Cursor | Auto-review (Settings → Agents) | Run Everything | Used by Auto-review, for shell commands |
+| Codex CLI | the permission profile with the deny rules (`harness-primitives.md`; without one, `sandbox_mode = "workspace-write"`, never both), `approval_policy = "on-request"`, `approvals_reviewer = "auto_review"` | `--dangerously-bypass-approvals-and-sandbox` (`--yolo`) | On by default, covers edits and commands, no network |
+| Cursor | Auto-review (app: Settings → Agents; terminal: `/auto-review`, the default) | Run Everything; `--always-approve` | Used by Auto-review, for shell commands |
 | OpenCode | No such mode documented: write `permissions` rules that ask or deny | `opencode run --auto` | None documented |
 | Antigravity | `auto` mode (not on business or enterprise accounts) | `--dangerously-skip-permissions`, Turbo | Shell commands only; `auto` turns it on |
 
