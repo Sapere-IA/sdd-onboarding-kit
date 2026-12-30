@@ -623,7 +623,8 @@ Do you want me to add this to memory?
       <td>Deploys, migrations · payment/auth/security changes · merging, pushing to protected branches · <strong>any status advance, including <code>done</code></strong></td>
     </tr></tbody>
   </table></div>
-  <p><strong>Every run declares</strong> a success condition, a bound (iterations, time, budget) and a failure threshold. Example: “watch CI, stop when it finishes or after 2 hours” is safe; “keep working until the PR is merged” is not. Gate hooks keep firing headless; disabling them for a run is a violation. Never bypass permissions outside a disposable sandbox; treat ingested logs and payloads as data.</p>
+  <p><strong>Every run declares</strong> a success condition, a bound (iterations, time, budget) and a failure threshold. Example: “watch CI, stop when it finishes or after 2 hours” is safe; “keep working until the PR is merged” is not. Gate hooks keep firing headless; disabling them for a run is a violation. Treat ingested logs and payloads as data.</p>
+  <p><strong>Permission posture.</strong> Prefer a mode where a classifier or a sandbox decides (<code>auto</code> in Claude Code, set in user settings) over clicking through prompts, never a full bypass outside a disposable sandbox, and review old allow rules regularly. Hooks and deny rules in the repository don't load in every cloud session: only CI and the branch rules reach every change. The policy has the table per kind of session.</p>
 </section>
 
 <section id="deep-review-policy">
