@@ -1,0 +1,31 @@
+# SDD check: runs scripts/check.sh all on every pull request.
+# Install as .github/workflows/sdd-check.yml. The branch rules require the job
+# by its name, "sdd-check", so renaming it switches the gate off.
+#
+# Keep it unconditional: no `if:` on the job (GitHub reports a skipped job as
+# a success) and no `paths:` / `branches:` filter (a skipped workflow leaves
+# the required check pending for good). No deploy secrets here: this job runs
+# the pull request's own code.
+# If the repository uses a merge queue, add `merge_group:` under `on:`.
+name: SDD check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sdd-check:
+    name: sdd-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # check.sh diffs against the merge base
+          persist-credentials: false
+      # Toolchain and dependencies for the scripts/run-*.sh commands, or nothing.
+      {{CI_SETUP_STEPS}}
+      - name: Run the SDD check
+        run: bash scripts/check.sh all

@@ -70,6 +70,12 @@ Use this file during onboarding to record the developer's answers.
 - Protected directories:
 - Requires explicit approval:
 
+## CI and branch rules
+
+- CI host and check file:
+- Branch-protection checklist applied (by whom, when):
+- Rules left out, and why:
+
 ## Open TODOs
 
 - TODO:

@@ -115,6 +115,9 @@
 - `templates/AGENTS.md.template`
 - `templates/CLAUDE.md.template`
 - `templates/architecture.md.template`
+- `templates/ci/branch-protection.md`
+- `templates/ci/github/sdd-check.yml.template`
+- `templates/ci/gitlab/.gitlab-ci.yml.template`
 - `templates/conventions.md.template`
 - `templates/functional/functional-brief.md.template`
 - `templates/git/commit-message.template`

@@ -74,6 +74,7 @@ After the onboarding is complete, the target repository should contain a project
 │   └── workflow-decisions.md       (decision-log pack)
 ├── tasks.json
 ├── history.md
+├── .github/workflows/sdd-check.yml (CI check, only when chosen; on GitLab, a job in .gitlab-ci.yml)
 ├── .github/CODEOWNERS             (generated from scripts/protected-paths.txt; path per code host, only when one was chosen)
 └── scripts/
     ├── protected-paths.txt        (files that decide what passes; deny rules and CODEOWNERS are generated from it)

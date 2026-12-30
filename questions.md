@@ -203,6 +203,9 @@ Questions:
 5. May the installer write the deny rules now? They are written last and take effect immediately. (Default: yes, for the harnesses whose rule format is verified.)
 6. Should generated files be excluded from SDD review?
 7. Should the agent avoid modifying public APIs without explicit approval?
+8. Install the CI check? It runs `scripts/check.sh all` on every pull request, and it is the only layer that reaches every session. (Default: yes when the project has a code host.) For which host: GitHub Actions, GitLab CI, or another one, adapted from those two?
+9. If yes: which toolchain and dependencies must the job install, and which services do the tests need? Never deploy secrets.
+10. Does one person work alone on this repository, and does merging deploy? (Decides whether the branch rules can require an approval.) The installer prints the branch-protection checklist; a human applies it.
 
 ## 12. Documentation and history
 

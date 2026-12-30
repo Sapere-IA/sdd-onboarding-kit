@@ -181,6 +181,7 @@ After the developer answers, create or update the following in the target reposi
 │   └── <decision-log files, if the decision-log pack is selected>
 ├── tasks.json
 ├── history.md
+├── <CI check, if chosen — .github/workflows/sdd-check.yml or a job in .gitlab-ci.yml>
 ├── <CODEOWNERS, if the developer chose a code host — .github/CODEOWNERS, CODEOWNERS or .gitlab/CODEOWNERS>
 └── scripts/
     ├── protected-paths.txt          # the files that decide what passes; deny rules and CODEOWNERS come from it
@@ -429,12 +430,22 @@ Prefer hooks for deterministic constraints such as:
 - preventing dangerous shell commands;
 - validating task state transitions.
 
+### CI check (optional)
+
+Only if the developer chose it (`questions.md` §11.8):
+
+- **GitHub Actions:** write `.github/workflows/sdd-check.yml` from `templates/ci/github/sdd-check.yml.template`. Confirm the current major version of `actions/checkout`.
+- **GitLab CI:** write `.gitlab-ci.yml` from `templates/ci/gitlab/.gitlab-ci.yml.template`. If the file exists, show the developer the job and add only that.
+- **Another host:** adapt from those two, and say that the result is untested. The job must run on every pull request with full git history, run `bash scripts/check.sh all`, and set `SDD_BASE_REF` to the target branch (for example `origin/main`) and make that ref available, because `check.sh` detects the target only on GitHub Actions and GitLab CI. The source branch must be checked out by name, or every commit must carry its `Unit:` line.
+
+Fill the setup placeholder with the steps that install the toolchain of `scripts/run-*.sh`, or delete its line. In CI those scripts fail when the tool is missing; an unset or `TODO` command is still skipped. Never add a skip condition or a deploy secret. Record the host in `decisions/answers.md`, and the file in `scripts/protected-paths.txt` as below.
+
 ### Protected paths and deny rules
 
 Write `scripts/protected-paths.txt` from `scripts/protected-paths.txt.template`:
 
 - Fill `{{HARNESS_PROTECTED_PATHS}}` with the block of every installed harness (`reference/harness-primitives.md`, "Protected paths and deny rules"). If hook scripts went into `scripts/` instead of `<harness-dir>/hooks/`, list them one by one.
-- Fill `{{CODEOWNERS_PATH}}` and `{{CI_WORKFLOW_PATH}}`, or delete a line the project does not have.
+- Fill `{{CODEOWNERS_PATH}}` and `{{CI_WORKFLOW_PATH}}` (`/.github/workflows/sdd-check.yml` or `/.gitlab-ci.yml`), or delete a line the project does not have.
 - Fill `{{ACCEPTANCE_TEST_ROOT}}` with the acceptance-test root (`questions.md` §7) and keep its `[review-only]` tag.
 - Append the extra paths from `questions.md` §11, in the same format. Never list secret files.
 
@@ -494,6 +505,7 @@ At the end, report:
 - MCPs configured or left unconfigured;
 - project-specific commands detected;
 - open TODOs;
+- the branch-protection checklist for the project's code host (`templates/ci/branch-protection.md`), printed in full with the default branch filled in, for a human to apply. Never change host settings yourself. Say that until it is applied, nothing blocks a merge;
 - the first command/prompt the developer should use to start an SDD task.
 
 ## Explicit non-goals

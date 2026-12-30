@@ -1,0 +1,28 @@
+# SDD check: runs scripts/check.sh all on every merge request.
+# Install as .gitlab-ci.yml. If the project already has one, add only the job
+# below to it. "Pipelines must succeed" (Settings > Merge requests) makes it a
+# gate.
+#
+# The one rule makes the job run in merge request pipelines, which check.sh
+# needs to know the target branch. Don't add `changes:`, `when: manual` or
+# `allow_failure: true`: each lets a merge request through unchecked. No
+# deploy secrets here: this job runs the merge request's own code, so keep
+# deploy variables protected.
+# Jobs without `rules:` don't run in merge request pipelines. If the project
+# has such jobs, give them the same rule, or the merge request's pipeline
+# won't include them.
+sdd-check:
+  stage: test
+  # An image with the project's toolchain; it also needs bash, git and jq.
+  image: {{CI_IMAGE}}
+  timeout: 15 minutes
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_DEPTH: "0" # check.sh diffs against the merge base
+  before_script:
+    # Install bash, git, jq and the project's dependencies where the image lacks them.
+    {{CI_SETUP_COMMANDS}}
+    - git fetch origin "+refs/heads/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME:refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+  script:
+    - bash scripts/check.sh all
