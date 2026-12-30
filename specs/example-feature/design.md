@@ -3,7 +3,6 @@ doc: design
 title: Design — Recent notes command
 task_id: TASK-001
 feature_slug: example-feature
-status: spec_draft
 ---
 
 ## Summary

@@ -58,6 +58,11 @@ out to get around it:
   adds deny rules on those commands (`reference/harness-primitives.md`
   § Protected paths and deny rules).
 - The pending file sits in a temp folder the agent can write.
+- The harness may save the step-1 message on disk. Claude Code writes it, code
+  included, to the session transcript (`~/.claude/projects/<project>/*.jsonl`)
+  as soon as step 1 runs. It is not sent to the model, but an agent that opened
+  the file before step 2 would see a live code. The installer adds `Read` deny
+  rules on the transcripts and the prompt history.
 
 Either way the record says `"via": "prompt"`, and CODEOWNERS on
 `specs/*/approval.json` sends it to a human in review. That review is the
@@ -86,7 +91,7 @@ files `approve.sh --dry-run` reads.
 
 | Harness | Event | Block | After step 2 | Status |
 |---|---|---|---|---|
-| Claude Code | `UserPromptSubmit` | `{"decision":"block","reason":…}`: the reason is shown to the developer only | `systemMessage` to the developer, `additionalContext` to the agent | docs 2026-12-20 |
+| Claude Code | `UserPromptSubmit` | `{"decision":"block","reason":…}`: the reason is shown to the developer (with the original prompt under it) and saved in the transcript, but not sent to the model | `systemMessage` to the developer, `additionalContext` to the agent | tested live 2026-12-30 (2.1.358) |
 | Codex CLI | `UserPromptSubmit` | same JSON | same JSON | verify that `reason` stays out of the model's context, and the behavior under `codex exec` |
 | Cursor | `beforeSubmitPrompt` (`SDD_HOOK_OUTPUT=cursor`) | `{"continue":false,"user_message":…}` | `{"continue":true}`. No context output: the agent sees the message `approve <slug> <code>` and reads `approval.json` | verify (docs page moved) |
 | OpenCode | none usable: the `prompt` hook has no rejection | — | — | approve with the command |
@@ -98,7 +103,9 @@ files `approve.sh --dry-run` reads.
    executable.
 2. Wire it with the matching snippet in `hooks/settings-snippets.md`
    ("Approval by word").
-3. Add the nested-headless deny rules to every installed harness.
+3. Add the nested-headless deny rules to every installed harness, and the
+   `Read` rules on transcripts and prompt history
+   (`reference/harness-primitives.md` § Protected paths and deny rules).
 4. Say in the project's `AGENTS.md` that the phrase works, so agents offer it
    at the gate.
 
@@ -108,4 +115,5 @@ phrases in the chat:
 - step 1 and then step 2 write a record that `check.sh record` accepts;
 - an unknown slug, a wrong code, and a code used after a spec edit are each
   blocked and write nothing;
-- the code does not appear in the harness's transcript or history files.
+- wherever the code appears in the harness's transcript or history files, a
+  `Read` deny rule covers those files (in Claude Code it always appears).

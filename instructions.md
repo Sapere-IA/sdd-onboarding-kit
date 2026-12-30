@@ -480,7 +480,7 @@ After writing files:
     - `approve <slug> <code>` writes a record that `scripts/check.sh record` accepts;
     - an unknown slug, a wrong code, and a code reused after a spec edit are each blocked and write nothing.
 
-    Then search the harness's transcript and prompt-history files for the code. If it is there, add `Read` deny rules on those **files** (the session transcripts, the prompt-history file), never on the folder that also holds the harness's project memory, and report what you added. These rules guard against accidents only: a shell command can still read the files.
+    Then search the harness's transcript and prompt-history files for the code. Claude Code always saves it in the session transcript, so always add its `Read` rules (`reference/harness-primitives.md` § Protected paths and deny rules). For any other harness, if the code is there, add `Read` deny rules on those **files** (the session transcripts, the prompt-history file), never on the folder that also holds the harness's project memory, and report what you added. These rules guard against accidents only: a shell command can still read the files.
 14. Run the structure validator with the harness directory set when it is not `.claude`: `SDD_HARNESS_DIR=<harness-dir> scripts/validate-sdd-structure.sh` (the PowerShell port takes the same variable). Verify that no installed file names a harness the project does not use, and that no installed file (other than per-harness tables) assumes one harness's commands.
 
 ## Phase 6 — Final onboarding summary

@@ -121,10 +121,10 @@ doc: requirements
 title: Requirements — Feature title
 task_id: TASK-001
 feature_slug: feature-slug
-status: spec_draft
-human_approval: pending
 ---
 ```
+
+Never put the task's status or approval in the frontmatter of `requirements.md`, `design.md`, `acceptance-tests.md` or `tasks.md`. The status lives in `tasks.json` and the approval in `approval.json`. The first three files are hashed at approval, so a status written there could never be updated without breaking the record.
 
 ### Requirement rows
 

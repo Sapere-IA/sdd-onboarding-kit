@@ -3,9 +3,7 @@ doc: requirements
 title: Requirements — Recent notes command
 task_id: TASK-001
 feature_slug: example-feature
-status: spec_draft
 author: spec-author
-human_approval: pending
 ---
 
 ## Summary
