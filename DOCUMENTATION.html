@@ -296,7 +296,7 @@ details .tw, details pre { margin-bottom: 12px; }
 ├── design.md         files to change, interfaces, data, tests, risks, rollback
 ├── tasks.md          ordered tasks with status markers, each tied to requirements
 ├── assumptions.md · open-questions.md · acceptance-tests.md   (from a functional document)
-├── review.md         written by the reviewer: traceability, commands, findings, decision
+├── review.md         the reviewer's report: traceability, commands, findings, decision
 └── spec.html         rendered review page (gitignored by default)</code></pre>
   <p><strong>Markdown with YAML frontmatter is the source of truth.</strong> Each file owns one content type and references the others by ID; duplication is a review finding. Specs are short on purpose: <code>skills/sdd-workflow/spec-format.md</code> sets word budgets per document and the markdown conventions (requirement rows, verdict and status markers, cards).</p>
   <h3>Render</h3>
@@ -317,10 +317,10 @@ details .tw, details pre { margin-bottom: 12px; }
   <div class="tw"><table>
     <thead><tr><th>Role</th><th>Does</th><th>Never</th></tr></thead>
     <tbody>
-      <tr><td>Leader</td><td>Reads task state, says which specialist runs next; recommends stopping at <code>spec_ready</code></td><td>Writes code</td></tr>
+      <tr><td>Leader</td><td>Reads task state, says which specialist runs next; recommends stopping at <code>spec_ready</code></td><td>Edits any file</td></tr>
       <tr><td>Spec author</td><td>Writes and revises the spec (plus assumptions, open questions, acceptance tests from a functional document); applies review feedback</td><td>Implements</td></tr>
       <tr><td>Implementer</td><td>The only role that writes production code: task order, tests, validation</td><td>Deviates from the spec without asking</td></tr>
-      <tr><td>Reviewer</td><td>Checks coverage, tests, design adherence, conventions; writes <code>review.md</code>: <span class="tag ok">approved</span> <span class="tag bad">rejected</span> <span class="tag warn">needs_changes</span>; decides and re-checks docs (§22)</td><td>Marks done with docs pending</td></tr>
+      <tr><td>Reviewer</td><td>Checks coverage, tests, design adherence, conventions; returns the report the main conversation saves as <code>review.md</code>: <span class="tag ok">approved</span> <span class="tag bad">rejected</span> <span class="tag warn">needs_changes</span>; decides and re-checks docs (§22)</td><td>Edits any file; approves <code>done</code> with docs pending</td></tr>
       <tr><td>Documenter</td><td>After review, updates only the listed doc targets, cites the source task</td><td>Documents unreviewed details</td></tr>
     </tbody>
   </table></div>
@@ -561,7 +561,7 @@ Do you want me to add this to memory?
   <ol>
     <li>Reviewer approves the code, then decides: docs required (lists targets) or <code>not_required</code>.</li>
     <li>If required, the documenter updates the listed targets and reports updated vs unaffected.</li>
-    <li>Reviewer re-checks, sets <code>updated</code>; only then <code>done</code>.</li>
+    <li>Reviewer re-checks; the main conversation then sets <code>updated</code>, and only then <code>done</code>.</li>
   </ol>
   <div class="tw"><table>
     <thead><tr><th>Target</th><th>Update when the task changes…</th></tr></thead>

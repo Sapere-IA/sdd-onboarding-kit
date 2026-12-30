@@ -50,6 +50,7 @@ The kit defines five roles (`leader`, `spec-author`, `implementer`, `reviewer`, 
 
 - **Markdown harnesses** (Claude Code, Cursor, OpenCode, Antigravity): copy the file, keep the body, and adapt the frontmatter to the harness's fields (see the table). Unknown keys are ignored by most harnesses, but drop `tools:` where the harness uses a different permission model (OpenCode `permission`, Cursor `readonly`).
 - **Codex CLI**: convert to TOML: `name`, `description`, and the whole markdown body as `developer_instructions` (multi-line string). Use `sandbox_mode = "read-only"` for `leader` and `reviewer`.
+- **Read-only roles:** `leader` and `reviewer` never edit files; the main conversation writes `review.md` and the task status from the reviewer's report. Claude Code: `tools` without `Edit`/`Write`. Codex: `sandbox_mode = "read-only"`. Cursor: `readonly: true`. OpenCode: `permission` with `edit: deny`. Antigravity: a `tools` list without editing tools (verify). Where `reviewer` has a shell that can write, the rest is by instruction.
 - **Fallback when a harness has no subagents:** keep the files under `<harness-dir>/agents/` as *role definitions* and add to `AGENTS.md`: "When the SDD workflow calls for the `<role>` agent, read `<harness-dir>/agents/<role>.md` and act as that role in the main conversation, one role at a time." The workflow already assumes the main conversation orchestrates roles sequentially, so nothing else changes.
 - Whatever the harness, roles never advance SDD state on their own: approval and `done` stay human-gated.
 

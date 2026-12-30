@@ -77,6 +77,8 @@ Only after `specs/<feature-slug>/approval.json` holds an approval record (`task-
 
 ## 7. Review
 
+The reviewer is read-only: it returns a report, and the main conversation does every write in §§ 7–9 from it.
+
 The reviewer validates:
 
 - requirements implemented;
@@ -92,16 +94,23 @@ workflow rules) for the decision log — see §9.
 
 The reviewer also checks conciseness: content duplicated within a spec file or across the spec's files, or spec content over the `spec-format.md` budgets, is a finding.
 
-Write `review.md`, then re-render the spec (`sh scripts/render-spec.sh specs/<feature-slug>/`) so the developer reads the current page.
+When the report comes back, the main conversation:
+
+1. Runs any command the reviewer listed as not run, and gives it the output before accepting a decision.
+2. Saves the report as `specs/<feature-slug>/review.md` without changing its decision, verdicts or findings. If it disagrees with a finding, it says so to the reviewer or the developer; it never drops or downgrades one.
+3. Re-renders the spec (`sh scripts/render-spec.sh specs/<feature-slug>/`; Windows: `pwsh scripts/render-spec.ps1 specs/<feature-slug>/`) so the developer reads the current page.
+4. Sends findings to be fixed to the `implementer`, then has the reviewer re-check them. Before `done`, every non-blocking finding is fixed, or deferred with the reviewer's justification in `review.md`.
+
+In a harness without subagents, finish the whole review as the reviewer before writing or fixing anything.
 
 ## 8. Documentation phase
 
 Runs after the reviewer approves and before the task is marked `done`. The state machine is unchanged; the phase is tracked with the task fields `documentation_required`, `documentation_status` (`pending|updated|not_required`), and `documentation_targets`.
 
-1. The reviewer decides whether documentation is required and lists the targets (see the review checklist §7).
+1. The reviewer decides whether documentation is required and lists the targets (see the review checklist §7). The main conversation sets the task fields from the report.
 2. If not required: set `documentation_required: false`, `documentation_status: "not_required"`, and continue to completion.
 3. If required: invoke the `documenter` agent. It updates only the listed targets, cites the source spec/task where possible, appends the `history.md` entry, and reports updated vs unaffected targets.
-4. The reviewer runs a lightweight docs re-check and sets `documentation_status: "updated"` — or returns the gaps to the documenter.
+4. The reviewer runs a lightweight docs re-check. If it passes, the main conversation sets `documentation_status: "updated"`; otherwise the gaps go back to the documenter.
 
 The documenter never runs before technical review; docs must describe the implementation as reviewed.
 
@@ -109,10 +118,11 @@ The documenter never runs before technical review; docs must describe the implem
 
 If reviewer approves and documentation is `updated` or `not_required`:
 
-1. Set task status to `done`.
-2. Append to `history.md` (skip if the documenter already did).
-3. Include changed files and commands run.
-4. If the spec or review settled a significant decision, propose a
+1. Mark each task item the reviewer verified as `[x]` in `tasks.md`.
+2. Set task status to `done`, if project policy allows it.
+3. Append to `history.md` (§ 10; skip if the documenter already did).
+4. Include changed files and commands run.
+5. If the spec or review settled a significant decision, propose a
    decision-log entry: architectural choices →
    `decisions/architecture-decisions.md` (or `docs/adr/` if configured),
    rejected alternatives → `decisions/rejected-options.md`, workflow rules
@@ -122,8 +132,8 @@ If reviewer approves and documentation is `updated` or `not_required`:
 
 If reviewer rejects:
 
-1. Set status to `in_progress`, `spec_draft` or `blocked`.
-2. List exact corrections.
+1. Set status to `in_progress`, `spec_draft` or `blocked`, as the report says.
+2. Pass on the reviewer's exact corrections.
 
 ## 10. History entry format
 

@@ -44,7 +44,7 @@ Read:
 
 When the targets are updated:
 
-1. Set `documentation_status` to `updated` in the task entry, if allowed.
+1. Leave `documentation_status` at `pending`: the main conversation sets it to `updated` once the reviewer's re-check passes.
 2. Return a report for the reviewer's lightweight docs re-check:
    - targets updated (with what changed in one line each);
    - targets judged unaffected, with the reason;

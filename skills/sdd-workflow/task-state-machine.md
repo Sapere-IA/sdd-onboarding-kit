@@ -121,6 +121,7 @@ Allowed next states:
 - Never transition to `done` while `documentation_required` is `true` and `documentation_status` is `pending`.
 - Never transition to `done` with failing tests unless the developer explicitly accepts this exception.
 - Move to `human_approved` only after reading an approval record for the task (§ Approval).
+- The reviewer decides and the main conversation writes: status changes after review come from the reviewer's report (`workflow.md` § 7).
 - Record reviewer decision when moving to `done`, `rejected` or `in_progress` after review.
 
 ## Approval

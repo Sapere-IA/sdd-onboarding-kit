@@ -142,8 +142,9 @@ set `review`.
 ### 5. Review
 
 Run the reviewer role (`agents/reviewer.md`, `review-checklist.md`) as a
-subagent where the harness supports one, inline otherwise. Write
-`review.md`, re-render.
+subagent where the harness supports one, inline otherwise. It is
+read-only: save its report as `review.md` unchanged (`sdd-workflow` § 7),
+re-render.
 
 - Approved: continue.
 - Rejected: apply the exact corrections, re-run validation, re-review.

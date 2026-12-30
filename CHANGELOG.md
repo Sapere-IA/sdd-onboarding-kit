@@ -30,6 +30,7 @@ Work since the last release (v4.0.0 on branch `v4`). This is not a release yet: 
 - Executable acceptance tests. The spec author writes them with the spec, under the project's acceptance-test root, runs them, and records in `acceptance-tests.md` § Executable tests which fail today and why. The implementer makes them pass and never edits them. `acceptance-tests.md` is now listed as a required spec file everywhere, because `approve.sh` already refused a spec without it.
 - New `scripts/run-acceptance.sh.template`. `check.sh all` passes it the test paths of tasks in progress, in review or done; the tests of a spec waiting for approval are expected to fail and don't run. The project's normal test command must leave the acceptance-test root out.
 - `block-implementation-before-approval.sh` lets the agent write under the `[review-only]` paths of `scripts/protected-paths.txt` before approval.
+- `leader` and `reviewer` are read-only in every harness. In Claude Code they lose `Edit` and `Write` (`leader` also loses `Bash`, which it never needed). The reviewer returns a report; the main conversation saves it unchanged as `review.md` and updates the task fields, `tasks.md` and `history.md` (`workflow.md` §§ 7–9), and the implementer fixes the findings. The documenter leaves `documentation_status` at `pending` until the reviewer's re-check passes.
 
 ### Migration
 

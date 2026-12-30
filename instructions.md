@@ -255,12 +255,14 @@ Copy and adapt the five role files into the harness's agents directory (`<harnes
 
 The **body** of each file is the role and is copied unchanged apart from project adaptations (commands, paths, policies). The **frontmatter** is packaging and takes the harness's format (`reference/harness-primitives.md`, "Subagents"):
 
-- Claude Code: keep `name`, `description`, `tools` as shipped.
+- Claude Code: keep `name`, `description`, `tools` as shipped. `leader` and `reviewer` ship without `Edit` and `Write`; don't add them back.
 - Cursor: `name`, `description`; replace `tools:` with `readonly: true` for `leader` and `reviewer`.
 - OpenCode: `description`, `mode: subagent`; express the tool restriction as `permission:` (`edit: deny`, `bash: deny` for `leader`; `edit: deny` for `reviewer`).
 - Antigravity: `name`, `description`, `subagent: true`; map `tools:` to the harness's tool names or omit it.
 - Codex CLI: one `.toml` per role with `name`, `description`, `developer_instructions = """<the markdown body>"""`, and `sandbox_mode = "read-only"` for `leader` and `reviewer`.
 - A harness without subagents: keep the markdown files as role definitions under `<harness-dir>/agents/` and add the role-fallback line to `{{HARNESS_NOTES}}` in `AGENTS.md`.
+
+`leader` and `reviewer` are read-only in every harness, and the main conversation writes `review.md` and the task status from the reviewer's report. `reviewer` keeps a shell to run checks, and in most harnesses a shell can still write: that part is enforced by instruction, plus `scripts/check.sh record` for approved specs and scope.
 
 Verify the frontmatter fields against the installed harness version before finalizing; if the harness ignores unknown keys, keeping the kit's fields is acceptable.
 

@@ -125,10 +125,10 @@ Invoke them by name when their trigger applies. Their full instructions live in 
 
 The SDD roles are defined in `{{HARNESS_DIR}}/agents/`. Use them as subagents where the harness supports them; otherwise read the role file and act as that role in the main conversation, one role at a time. Roles never call each other: the main conversation orchestrates.
 
-- `leader`: inspects task state and recommends which role to run next.
+- `leader` (read-only): inspects task state and recommends which role to run next.
 - `spec-author`: creates requirements, design and implementation tasks.
 - `implementer`: writes code from approved specs.
-- `reviewer`: validates implementation against specs; decides whether documentation updates are required.
+- `reviewer` (read-only): validates implementation against specs; decides whether documentation updates are required. The main conversation saves its report as `review.md` and updates the task status.
 - `documenter`: updates affected documentation after review approval, before a task is marked done.
 
 {{HARNESS_NOTES}}

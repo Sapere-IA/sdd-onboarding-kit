@@ -8,7 +8,7 @@ Each SDD feature spec is a folder of markdown documents (the source of truth):
 - `assumptions.md` — explicit assumptions made during spec creation.
 - `open-questions.md` — unresolved questions requiring developer input.
 - `acceptance-tests.md` — acceptance-level test scenarios.
-- `review.md` — written by the reviewer after implementation.
+- `review.md` — the reviewer's report, saved by the main conversation after implementation.
 
 `sh scripts/render-spec.sh specs/<feature-slug>/` (or `scripts/render-spec.ps1` on Windows) renders them on demand into one interactive review page, `spec.html`, a gitignored artifact; review feedback saved from that page (`feedback.md`) is gitignored too. The rendering assets live in this directory:
 

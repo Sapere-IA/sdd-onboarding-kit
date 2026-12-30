@@ -50,7 +50,7 @@ None.
 
 ## Documentation decision
 
-<!-- `required` (targets listed; documentation_status: pending until the documenter reports) or `not_required`. A task is not done while required documentation is pending. -->
+<!-- `required` (targets listed; documentation_status: pending until the reviewer's docs re-check passes) or `not_required`. A task is not done while required documentation is pending. -->
 
 Decision: [!pending TODO]
 
