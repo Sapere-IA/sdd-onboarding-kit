@@ -37,8 +37,10 @@ Read `<harness-dir>/sdd-kit-manifest.json` (look in `.claude/`, `.codex/`, `.cur
 ### 2. Fetch the kit
 
 ```bash
-git clone --depth 1 {{KIT_REPO_URL}} <tmp-dir>
+git clone {{KIT_REPO_URL}} <tmp-dir>
 ```
+
+Clone the whole history: step 5 compares the new files with the installed version, which is the tag `v<kit_version>` (`git -C <tmp-dir> show v3.2.0:<kit path>`). If an older version of this skill already made a clone with `--depth 1`, complete it with `git -C <tmp-dir> fetch --unshallow --tags`.
 
 If the developer keeps a local checkout, use that path instead (read-only). Read the kit's `VERSION` and `CHANGELOG.md`.
 
@@ -124,6 +126,8 @@ Do the steps in this order: scripts before the validator that requires them, hoo
 10. **Manifest, then commit** (step 7 below), if the project's git policy lets you. Otherwise ask the developer to commit. Until it is committed, a local check counts the update as work of the active tasks: it reports a missing approval, or, once a task is approved, files outside its scope.
 11. **Prove it** with the kit's smoke test, `bash <kit>/scripts/smoke-test.sh <project>`, before you delete the clone. Its first check fails with exit 3 while a task still waits for the new approval; every other line must be `ok`, or `skip` for a hook the developer declined.
 12. **Hand over the approvals.** End with one line per task that was `human_approved`, `in_progress` or `review`, or `blocked` after its approval: its slug, its scope, and "To approve: type `approve <slug>` here, or run `scripts/approve.sh <slug>` in a terminal" (only the command where the approval hook isn't installed). The developer reads the spec and approves; you wait. When they are done, `scripts/check.sh record --base <default branch>` must exit 0.
+
+    Also say that the update has to be merged into the default branch before any task branch is. A task branch that still carries the update fails the check against the default branch, because every updated kit file is outside the task's scope. Approving a task also lets work on it start, so the approvals come after the commit in step 10.
 
 Also give the developer what the installer's final summary would (`instructions.md` Phase 6): the branch-protection checklist, the permission settings to turn on, where to paste the cloud instructions, and that sessions must start at the repository root.
 

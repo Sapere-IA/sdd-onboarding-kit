@@ -393,6 +393,9 @@ if [ -n "$WORK" ]; then
 $WORK
 EOF
     if [ -n "$OUT" ]; then
+      case "$OUT " in
+        *"/sdd-kit-manifest.json "*) note "this change also carries an SDD kit update. If the update sits on its own branch, don't undo its files: merge that branch first, or until then compare with it (--base <update branch>)." ;;
+      esac
       fix "out of scope for $(printf '%s' "$UNITS" | paste -sd, - | sed 's/,/, /g'):$OUT. Undo these edits by editing the files back, or, if the work needs them, stop and ask for a new approval with a wider scope (add them to design.md § Files to change). Never widen the scope yourself."
     fi
   fi

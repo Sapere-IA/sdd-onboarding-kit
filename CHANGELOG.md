@@ -53,6 +53,7 @@ Work since the last release (v4.0.0 on branch `v4`). This is not a release yet: 
 - The `Read` deny rules on Claude Code's session transcripts are tested live: they stop the Read tool from opening one.
 - The installer adds `specs/.gitkeep`: git doesn't store an empty folder, so the check failed in CI on a new project's first pull request.
 - `sdd-update` gains the 3.x → 4.0.0 migration, a way to update protected files (the agent stages them, the developer copies them), and a smoke test at the end of every update.
+- Fixes from the first migration run by an agent (a sample 3.2.0 Claude Code project). `sdd-update` clones the kit with its history, because merging adapted files needs the installed version and `--depth 1` left it out. It also says to merge the update before any task branch, and `check.sh` explains that case instead of only telling the agent to undo the files. The `AGENTS.md` template names both branch patterns that `check.sh` accepts, so an update doesn't rename a project's branches.
 
 ### Migration (from 3.x)
 

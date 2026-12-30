@@ -48,7 +48,7 @@ If a command is missing or marked TODO, ask the developer, because an invented o
 - Don't edit a spec's acceptance tests after approval, because the approval covers them. If one is wrong, stop and say so.
 - If the spec is ambiguous, ask or revise it before coding, because a guess in code is harder to see than a question.
 - Fix what a check reports as yours to fix. When a hook or deny rule blocks you, or `scripts/check.sh` says it is blocked on a human (exit 3), say what blocked you and stop, because working around it removes the protection the developer relies on.
-- End every commit of an SDD task with the line `Unit: <task id>`, because `scripts/check.sh` uses it to find the scope the change must stay inside. Without it, the check falls back to the branch name, `<kind>/<task-id>-<slug>`.
+- End every commit of an SDD task with the line `Unit: <task id>`, because `scripts/check.sh` uses it to find the scope the change must stay inside. Without it, the check falls back to the branch name, `<kind>/<slug>` or `<kind>/<task-id>-<slug>`.
 - List every check that still fails in the pull request, because the reviewer can't tell a known failure from one you missed.
 - After resuming, rewinding or compacting a session, read `tasks.json`, the active spec, its `review.md` and `git status` before continuing, because a summary can be wrong. When it disagrees with a file, the file wins.
 {{PROJECT_RULES}}
