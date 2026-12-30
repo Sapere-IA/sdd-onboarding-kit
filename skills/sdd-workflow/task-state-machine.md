@@ -92,7 +92,7 @@ The task is complete and should not be changed without reopening.
 Allowed next states:
 
 - none by default;
-- `pending` or `spec_draft` only if the developer explicitly reopens it.
+- `pending` or `spec_draft` only if the developer explicitly reopens it. New work on it needs a new approval record, even when the task is finished again in the same change.
 
 ### `blocked`
 

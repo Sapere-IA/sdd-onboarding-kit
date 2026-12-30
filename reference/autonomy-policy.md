@@ -197,7 +197,7 @@ Claude Code (docs checked 2026-12-30):
 
 | | Local, interactive | Local, headless (`-p`) | Cloud, one repository | Cloud Project thread, or several repositories | CI check |
 | --- | --- | --- | --- | --- | --- |
-| Instruction file, repository skills | yes | yes; not with `--bare` | yes | yes; Project threads may skip skills | n/a |
+| Instruction file, repository skills | yes | yes; not with `--bare` | yes | Project threads: yes, but may skip skills. Several repositories: not documented | n/a |
 | Repository deny rules | yes | yes | yes, until a repository is added | **no** | n/a |
 | Repository hooks | yes | yes, even in an untrusted folder; not with `--bare` | yes, until a repository is added | **no** | n/a |
 | Repository allow rules | yes | only in a trusted folder | **no** | **no** | n/a |
@@ -205,6 +205,9 @@ Claude Code (docs checked 2026-12-30):
 | Sandbox | if turned on | if turned on | the cloud machine is the boundary | same | n/a |
 | Approval by word | yes | no: nobody can confirm the code | verify | **no**: use `scripts/approve.sh` in a local checkout | n/a |
 | `check.sh` in CI, CODEOWNERS, branch rules | yes | yes | yes | yes | yes |
+
+Local sessions must start at the repository root: the project settings file, with
+its deny rules and hooks, is read from the folder the session starts in.
 
 The last row applies when the change becomes a pull request. A cloud session
 can push to any branch the branch rules don't protect.

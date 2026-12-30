@@ -52,6 +52,8 @@ Inspect the current repository before asking configuration questions. Look only:
 
 First, identify the **harness**: which coding agent is running this onboarding, and which other harnesses the team uses on this repository (existing `.claude/`, `.codex/`, `.cursor/`, `.opencode/`, `.agents/` directories and `AGENTS.md`/`CLAUDE.md` files are strong hints). Confirm with the developer (`questions.md` §0) and resolve `<harness-dir>` from `reference/harness-primitives.md` before generating anything.
 
+**One kit per project.** If `experiments/registry.json` exists, the project uses the research (RDD) onboarding kit. Stop and tell the developer: the two kits share file names (`scripts/check.sh`, `scripts/protected-paths.txt`) and approval phrases, so they can't both be installed. Software that an experiment needs is specified inside that kit.
+
 Then identify:
 
 - language or languages;
@@ -482,7 +484,7 @@ Write `scripts/protected-paths.txt` from `scripts/protected-paths.txt.template`:
 
 Then generate, from that list:
 
-1. **CODEOWNERS**, when the developer chose a code host (`questions.md` §11). Use `templates/github/CODEOWNERS.template`: one line per entry, the pattern unchanged, followed by the owners. Fill the high-risk block with the paths from `questions.md` §11.10, in the same pattern format, and keep both markers. If the developer named high-risk paths but has no code host, write a root `CODEOWNERS` anyway: `check.sh` reads the block from it.
+1. **CODEOWNERS**, when the developer chose a code host (`questions.md` §11). Use `templates/github/CODEOWNERS.template`: one line per entry, the pattern unchanged, followed by the owners. In an existing file, add these lines after the project's own rules, because the last matching line wins; `check.sh record` reports a later line that changes the owners of a protected path. Fill the high-risk block with the paths from `questions.md` §11.10, in the same pattern format, and keep both markers. If the developer named high-risk paths but has no code host, write a root `CODEOWNERS` anyway: `check.sh` reads the block from it.
 2. **Deny rules for every installed harness**, as in the table: one path rule per entry without `[review-only]`, plus the fixed rules (discard, merge, publish/deploy, approve, local settings, secret reads). When the approval hook is installed in any harness, also add the nested-headless rules for each harness that has it, to every installed harness. For Claude Code, start from `templates/.claude/settings.json.template`, whose `deny` list holds the defaults. Write a "verify" cell only after checking it against the installed version. Otherwise record "deny rules: not available in `<harness>`".
 
 **Write the deny rules last, in one edit per harness file, after every other file of the installation.** They take effect at once and would block the rest of the installation: the hook scripts, the settings file, and `scripts/check.sh` itself. Ask the developer first (`questions.md` §11.5). If they decline, record it in `decisions/answers.md`. `check.sh record` then reports the missing rules as blocked on a human until someone adds them.
@@ -539,6 +541,7 @@ At the end, report:
 - the branch-protection checklist for the project's code host (`templates/ci/branch-protection.md`), printed in full with the default branch filled in, for a human to apply. Never change host settings yourself. Say that until it is applied, nothing blocks a merge;
 - the permission settings to turn on (`questions.md` §22.5–22.6), with the exact setting for each installed harness from `reference/autonomy-policy.md` § Permission posture. They are personal settings: the developer applies them, you never do. If the developer has old allow rules, point to § Stale allow rules;
 - if cloud instructions were written: where to paste them, and that it must be repeated when the file changes;
+- that sessions must start at the repository root: in Claude Code, deny rules and hooks are read from the folder the session starts in;
 - the first command/prompt the developer should use to start an SDD task.
 
 ## Explicit non-goals

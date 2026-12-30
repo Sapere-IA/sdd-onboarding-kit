@@ -211,6 +211,74 @@ sdd_codeowners() {
   return 1
 }
 
+# In CODEOWNERS the last matching line wins. Print "<entry> (line N: <pattern>)"
+# for every protected entry whose owners a later line changes. $1 = CODEOWNERS,
+# $2 = sdd_protected output, stdin = the repository's files, one per line. Each
+# entry is tested with those files plus one made-up path, so it also works
+# before any matching file exists. Lines whose pattern is itself an entry don't
+# count, and GitLab "[Section]" blocks are separate lists.
+sdd_owners_overridden() {
+  SDD_ENTRIES="$2" LC_ALL=C awk '
+    function regex(p,   re, i, c, anchored, tail) {
+      anchored = (substr(p, 1, 1) == "/" || index(substr(p, 1, length(p) - 1), "/") > 0)
+      sub(/^\//, "", p)
+      tail = "(/.*)?$"
+      if (p ~ /\/\*\*$/) { p = substr(p, 1, length(p) - 3); tail = "/.*$" }
+      else if (p ~ /\/$/) { p = substr(p, 1, length(p) - 1); tail = "/.*$" }
+      else if (p ~ /\/\*$/) tail = "$"
+      re = anchored ? "^/" : "^/(.*/)?"
+      for (i = 1; i <= length(p); i++) {
+        c = substr(p, i, 1)
+        if (substr(p, i, 3) == "**/") { re = re "(.*/)?"; i += 2 }
+        else if (substr(p, i, 2) == "**") { re = re ".*"; i++ }
+        else if (c == "*") re = re "[^/]*"
+        else if (c == "?") re = re "[^/]"
+        else if (c ~ /[A-Za-z0-9_\/-]/) re = re c
+        else if (c == "^" || c == "\\") re = re "\\" c
+        else re = re "[" c "]"
+      }
+      return re tail
+    }
+    function owners(   i, j, t, n, o, out) {   # sorted, comments dropped
+      n = 0
+      for (i = 2; i <= NF && $i !~ /^#/; i++) o[++n] = $i
+      for (i = 2; i <= n; i++) for (j = i; j > 1 && o[j] < o[j-1]; j--) { t = o[j]; o[j] = o[j-1]; o[j-1] = t }
+      out = ""
+      for (i = 1; i <= n; i++) out = out " " o[i]
+      return out
+    }
+    function test(e, path,   j) {
+      for (j = lines; j > own[e]; j--)
+        if (sec[j] == sec[own[e]] && path ~ re[j]) {
+          if (own_by[j] != own_by[own[e]] && !(pat[j] in entry)) { print e " (line " num[j] ": " pat[j] ")"; hit[e] = 1 }
+          return
+        }
+    }
+    BEGIN {
+      n = split(ENVIRON["SDD_ENTRIES"], raw, "\n")
+      for (i = 1; i <= n; i++) { split(raw[i], f, "\t"); if (f[1] != "") { list[++m] = f[1]; entry[f[1]] = 1 } }
+    }
+    { sub(/\r$/, "") }
+    NR == FNR {
+      if ($0 ~ /^[ \t]*(#|$)/) next
+      if ($0 ~ /^[ \t]*\^?\[/) { section = tolower($0); sub(/^[^[]*\[/, "", section); sub(/\].*/, "", section); next }
+      lines++; pat[lines] = $1; num[lines] = FNR; sec[lines] = section; own_by[lines] = owners(); re[lines] = regex($1)
+      if ($1 in entry && own_by[lines] != "") own[$1] = lines
+      next
+    }
+    { file[++files] = "/" $0 }
+    END {
+      for (i = 1; i <= m; i++) {
+        e = list[i]
+        if (!(e in own)) continue          # reported as missing by the caller
+        s = e; sub(/\/\*\*$/, "/x", s); gsub(/\*/, "x", s)
+        test(e, s)
+        r = regex(e)
+        for (k = 1; k <= files && !hit[e]; k++) if (file[k] ~ r) test(e, file[k])
+      }
+    }' "$1" -
+}
+
 # Print the high-risk globs of a CODEOWNERS file: the first field of every line
 # between "# sdd high-risk: begin" and "# sdd high-risk: end". Same glob dialect
 # as the protected-paths list. No block prints nothing; a bad line or a missing
@@ -246,7 +314,7 @@ sdd_high_risk() {
 
 # Print the deny rule for a protected glob in the reference layout's settings
 # file: "Edit(<glob>)". In a project settings file "/path" is anchored at the
-# project root, and an Edit rule covers every built-in tool that writes files
+# folder the session started in (so: start at the repository root), and an Edit rule covers every built-in tool that writes files
 # (a "Write(path)" rule matches nothing). Other harnesses: see
 # reference/harness-primitives.md, "Protected paths and deny rules".
 sdd_deny_rule() { printf 'Edit(%s)' "$1"; }

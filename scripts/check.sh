@@ -7,7 +7,8 @@
 #   record (default)  the kit's own checks; never runs project code:
 #     - structure (scripts/validate-sdd-structure.sh, when installed);
 #     - scripts/protected-paths.txt is well formed, and its deny rules
-#       (.claude/settings.json) and CODEOWNERS lines are all present;
+#       (.claude/settings.json) and CODEOWNERS lines are all present, and no
+#       later CODEOWNERS line takes a protected path from its owners;
 #     - every task with work, approved, or done in this change has an approval record
 #       in specs/<slug>/approval.json, and its spec still matches the hashes;
 #     - changed files stay inside the approved scope of the tasks they belong to;
@@ -36,7 +37,8 @@
 #     those set to done since the last commit.
 #   Done tasks: one that became done in this change gets every check. One that
 #   was already done at the merge base is skipped (it may predate approval
-#   records), so it can't cover new work: reopen it or use a new task. Locally,
+#   records), so it can't cover new work, unless this change adds a new approval
+#   record for it: approve it again or use a new task. Locally,
 #   where a branch keeps getting fixes after done, its record is checked if it
 #   has one.
 #   Not work: anything under specs/, tasks.json, history.md, decisions/, the
@@ -158,6 +160,8 @@ EOF
 $PROT
 EOF
     [ -z "$miss" ] || human "$owners has no owner line for these scripts/protected-paths.txt entries:$miss"
+    over=$(git ls-files | sdd_owners_overridden "$owners" "$PROT")
+    [ -z "$over" ] || human "in $owners the last matching line wins, and a later line changes the owners of these protected paths: $(printf '%s' "$over" | paste -sd';' - | sed 's/;/; /g'). Move the protected-path lines below it."
   fi
 fi
 
@@ -206,6 +210,13 @@ fi
 # slug <TAB> status at the merge base (or the last commit, without a base).
 OLD=$(git show "${mb:-HEAD}:tasks.json" 2>/dev/null \
   | jq -r '.tasks[]? | [(.slug // ""), (.status // "")] | @tsv' 2>/dev/null | tr -d '\r' || true)
+# True when this change appended an approval record to file $1.
+approved_again() {
+  local before after
+  after=$(jq -r 'if type == "array" then length else 0 end' "$1" 2>/dev/null || echo 0)
+  before=$(git show "${mb:-HEAD}:$1" 2>/dev/null | jq -r 'if type == "array" then length else 0 end' 2>/dev/null || true)
+  [ "${after:-0}" -gt "${before:-0}" ]
+}
 was_done() { printf '%s\n' "$OLD" | grep -qxF "$1"$'\t'"done"; }
 
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
@@ -278,8 +289,8 @@ while IFS=$'\t' read -r id slug status dir; do
   if [ "$status" = "done" ]; then
     if was_done "$slug"; then
       $named || continue
-      if [ -n "$base" ]; then
-        human "$slug ($id): this change has work for it, but the task was already done before this change, so its approval doesn't cover new work. Reopen it (spec_draft, then a new approval) or name another task."
+      if [ -n "$base" ] && ! approved_again "$rec"; then
+        human "$slug ($id): this change has work for it, but the task was already done before this change, so its approval doesn't cover new work. Reopen it (spec_draft, then a new approval) or name another task. $(approve_line "$slug")"
         continue
       fi
       [ -f "$rec" ] || continue

@@ -114,7 +114,7 @@ All of these are **examples, disabled by default**. None is enabled by installin
 | `targeted-validation/` | Advisory | Suggests (default) or runs targeted checks for changed files; never blocks. |
 | `spec-drift/` | Blocking (opt-in) / Advisory (default) | `DRIFT_MODE=warn` warns; `DRIFT_MODE=block` blocks edits outside the approved task scope. |
 | `approve-by-word/` | Mutating | Prompt-submit hook. `approve <slug>` blocks the message and shows the developer a summary and a one-time code; `approve <slug> <code>` runs `scripts/approve.sh --via prompt`. Writes `specs/<slug>/approval.json` (through the script) and `${TMPDIR:-/tmp}/sdd-approve-<session_id>.pending` (the code's hash only). Off by default; the installer offers it. |
-| `on-stop.sh` | Blocking | Runs `scripts/check.sh` at Stop (`record`; `all` remotely or when opted in); exit 2 on agent-fixable failures, at most 3 times per session; writes only its temp retry counter. |
+| `on-stop.sh` | Blocking | Runs `scripts/check.sh` at Stop (`record`; `all` remotely or when opted in); exit 2 on agent-fixable failures, at most 3 times in a row per session (a pass clears the count); writes only its temp retry counter. |
 
 ## Project-specific requirement
 

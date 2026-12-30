@@ -5,6 +5,8 @@
 # owners review every change to the files that decide what passes, including
 # approval records and kit updates.
 #
+# The last matching line wins: keep other rules that match these paths above them.
+#
 # Location: .github/CODEOWNERS (GitHub), CODEOWNERS or .gitlab/CODEOWNERS
 # (GitLab). Code-owner review takes effect only once the branch rules require
 # it (see the branch-protection checklist the installer printed).

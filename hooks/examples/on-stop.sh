@@ -100,23 +100,23 @@ stop_message() {
 
 out=$(cd "$sdd_project_dir" && bash "$check" "$mode" 2>&1)
 rc=$?
+counter="${TMPDIR:-/tmp}/sdd-check-${sdd_session}.tries"
 
 case "$rc" in
-  0) exit 0 ;;
+  0) rm -f "$counter" 2>/dev/null || true; exit 0 ;;   # the cap counts failures in a row
   3)
     stop_message "SDD check: blocked on you. $(printf '%s\n' "$out" | sed -n '/BLOCKED ON A HUMAN/,/^$/p' | tail -n +2 | tr '\n' ' ')"
     exit 0
     ;;
 esac
 
-counter="${TMPDIR:-/tmp}/sdd-check-${sdd_session}.tries"
 tries=$(cat "$counter" 2>/dev/null || echo 0)
 case "$tries" in ''|*[!0-9]*) tries=0 ;; esac
 tries=$((tries + 1))
 printf '%s\n' "$tries" > "$counter" 2>/dev/null || true
 
 if [ "$tries" -gt 3 ]; then
-  stop_message "SDD check still failing after 3 tries in this session (check.sh $mode, exit $rc). Stopping anyway: list the failing checks in the PR; CI will fail until they pass."
+  stop_message "SDD check still failing after 3 tries in a row (check.sh $mode, exit $rc). Stopping anyway: list the failing checks in the PR; CI will fail until they pass."
   exit 0
 fi
 
