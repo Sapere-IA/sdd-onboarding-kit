@@ -24,6 +24,7 @@ The reading is tiered so you can start the interview quickly without losing rigo
 - **Before generating subagents (Phase 4 → Subagents):** `agents/leader.md`, `agents/spec-author.md`, `agents/implementer.md`, `agents/reviewer.md`, `agents/documenter.md`.
 - **Before generating the core skill (Phase 4 → Skill):** `skills/sdd-workflow/SKILL.md`, `skills/sdd-workflow/workflow.md`, `skills/sdd-workflow/spec-format.md`, `skills/sdd-workflow/review-checklist.md`.
 - **Only if the developer enables hooks (Phase 4 → Hooks):** `hooks/hooks-policy.md`.
+- **Before asking `questions.md` §22 (Phase 2):** `reference/autonomy-policy.md` § Permission posture.
 - **Only if the developer configures MCPs (Phase 4 → MCPs):** `mcps/mcp-policy.md`.
 - **Only if the developer provides a functional document:** the intake set listed under "Functional document intake" below.
 - **Only for selected optional packs:** that pack's files under `skills/optional/<name>/` and any policy named in its row of "Referenced policy files".
@@ -34,7 +35,20 @@ If any file you need at its tier is missing, stop and tell the developer which f
 
 ## Phase 1 — Inspect the target repository
 
-Inspect the current repository before asking configuration questions.
+Inspect the current repository before asking configuration questions. Look only: change nothing in this phase.
+
+**What you may read.** Anything you open stays in the session transcript, and these files often hold tokens:
+
+- **Never open** `.env` files (`.env`, `.env.local`, `.env.production`, …) or `~/.claude.json`, and don't search or print their contents either. Check only that they exist (`ls`, `git check-ignore`). An `.env.example` without real values is fine.
+- **Harness settings and MCP config, in the project or the home directory: key names and counts only**, never values. An `env` block or an MCP definition can hold a credential. For JSON:
+
+  ```bash
+  jq '{keys: keys, allow: (.permissions.allow | length), ask: (.permissions.ask | length), deny: (.permissions.deny | length), hooks: (.hooks // {} | keys)}' .claude/settings.json
+  jq '.mcpServers // {} | keys' .mcp.json
+  ```
+
+  For TOML, list the table headers only (`grep -oE '^\[[^]]+\]' .codex/config.toml`). If the file can't be read this way (no `jq`, or JSON with comments), record that it exists and ask the developer what it configures.
+- **When a later phase changes one of these files,** read only the block it changes (`jq '.permissions.deny'`, `jq '.hooks'`), leave every other key as it is, and never print the whole file.
 
 First, identify the **harness**: which coding agent is running this onboarding, and which other harnesses the team uses on this repository (existing `.claude/`, `.codex/`, `.cursor/`, `.opencode/`, `.agents/` directories and `AGENTS.md`/`CLAUDE.md` files are strong hints). Confirm with the developer (`questions.md` §0) and resolve `<harness-dir>` from `reference/harness-primitives.md` before generating anything.
 
@@ -51,7 +65,7 @@ Then identify:
 - existing git branch and cleanliness status;
 - available external CLIs (`gh`, `vercel`, `supabase`, cloud CLIs): detect which exist so narrow CLI calls can be preferred over broad MCP loading (`reference/cli-vs-mcp-policy.md`) — do not require, install, or authenticate any of them, and record nothing about credentials beyond authenticated yes/no;
 
-Do not overwrite existing files without first reading them.
+Do not overwrite existing files without first reading them. Settings and MCP config files are the exception: never overwrite them; change one block, as above.
 
 Note for inspection results:
 
@@ -108,6 +122,9 @@ failure_learning: proposals_enabled_no_automatic_writes
 memory_scope: project_default_global_only_with_explicit_approval
 browser_testing: disabled_unless_frontend_detected_and_opted_in
 autonomy: disabled_except_documented_readonly_monitoring
+permission_mode: recommend_automatic_mode_developer_turns_it_on
+sandbox: recommend_when_sensitive_data_or_untrusted_content
+merge: developer_only
 deep_review: recommended_for_high_risk_paid_modes_per_invocation_approval
 session_recovery_rule: enabled_in_agents_md
 ```
@@ -210,7 +227,7 @@ If Claude Code is one of the project's harnesses (primary or additional), also c
 
 Every session loads `AGENTS.md`, so it holds only what the agent can't learn from the code: the summary, the exact commands, one sentence per hard rule with its reason ("because …"), and pointers. When you fill it:
 
-- `{{SDD_POLICY}}`, `{{SDD_SKIP_POLICY}}`, `{{HUMAN_APPROVAL_POLICY}}` and `{{GIT_POLICY}}`: a few sentences each, from the answers to `questions.md` §§1, 2 and 8. The approval policy names who approves, and whether `approve <slug>` works in the chat ("Hooks" below).
+- `{{SDD_POLICY}}`, `{{SDD_SKIP_POLICY}}`, `{{HUMAN_APPROVAL_POLICY}}` and `{{GIT_POLICY}}`: a few sentences each, from the answers to `questions.md` §§1, 2, 8 and 22.7. The git policy names who reviews and who merges. The approval policy names who approves, and whether `approve <slug>` works in the chat ("Hooks" below).
 - `{{PROJECT_RULES}}`: one bullet per answer that is a rule for the agent and isn't enforced by a path list, such as "Don't change the public API without asking, because clients pin to it", or which MCP actions need permission. Delete the line if there are none. If the developer didn't give a reason, ask for it; don't invent one.
 - `{{OPTIONAL_SKILLS_LIST}}`: one bullet per installed pack, indented like the skills above it, or delete the line.
 - Leave out folder trees, step-by-step procedures, anything a tool already checks, advice to "be thorough", capitals for emphasis, and notes for maintainers. Which hooks are enabled goes in `<harness-dir>/hooks/README.md`; protected paths go in `scripts/protected-paths.txt`.
@@ -520,6 +537,7 @@ At the end, report:
 - project-specific commands detected;
 - open TODOs;
 - the branch-protection checklist for the project's code host (`templates/ci/branch-protection.md`), printed in full with the default branch filled in, for a human to apply. Never change host settings yourself. Say that until it is applied, nothing blocks a merge;
+- the permission settings to turn on (`questions.md` §22.5–22.6), with the exact setting for each installed harness from `reference/autonomy-policy.md` § Permission posture. They are personal settings: the developer applies them, you never do. If the developer has old allow rules, point to § Stale allow rules;
 - if cloud instructions were written: where to paste them, and that it must be repeated when the file changes;
 - the first command/prompt the developer should use to start an SDD task.
 

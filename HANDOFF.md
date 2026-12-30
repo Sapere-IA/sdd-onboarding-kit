@@ -22,7 +22,7 @@ Open: none.
 Settled:
 
 - 2026-12-30: Project-specific checks never go into `check.sh`, because kit updates replace it. A "record-check rule" is a path in `protected-paths.txt` or in the CODEOWNERS high-risk block; other project rules are tests or lint.
-- 2026-12-30: The `AGENTS.md` template has one `{{PROJECT_RULES}}` slot instead of hooks, MCP and protected-area sections. It takes only rules that no path list enforces, each with a reason the developer gave.
+- 2026-12-30: The `AGENTS.md` template has one project-rules slot instead of hooks, MCP and protected-area sections. It takes only rules that no path list enforces, each with a reason the developer gave.
 - 2026-12-30: The instruction audit is due when the model differs from `instruction_audit.model` in the manifest. It never edits kit-owned files (`adapted: false`), and never removes rules on approval, protected paths, secrets, git or stopping when blocked.
 - 2026-12-30: The kit recommends automatic permission modes but doesn't set them: Claude Code ignores `auto` in project settings.
 - 2026-12-30: Cloud instructions repeat rules from `AGENTS.md` on purpose, because hooks and deny rules load only in single-repository cloud sessions, never in Project threads. They are optional (default no), and the developer pastes them.

@@ -76,6 +76,15 @@ Use this file during onboarding to record the developer's answers.
 - Branch-protection checklist applied (by whom, when):
 - Rules left out, and why:
 
+## Autonomy and permissions
+
+- Autonomous workflows allowed:
+- Cloud sessions or CI runs for SDD tasks:
+- Permission mode recommended, per harness:
+- Sandbox recommended (and why):
+- Who reviews pull requests:
+- Who merges:
+
 ## Open TODOs
 
 - TODO:

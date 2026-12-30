@@ -16,6 +16,7 @@ Before walking the sections, offer the profile in one question: *"Apply the reco
 - **External MCPs disabled** unless explicitly opted in (§10).
 - **Autonomy disabled** except documented read-only monitoring with explicit stop conditions (§22).
 - **Git mutations require explicit permission** — no commit/push/merge unless asked (§8).
+- **Automatic permission mode recommended**, and a sandbox when the machine holds sensitive data; the developer turns them on. The developer reviews and merges (§22).
 
 If the developer accepts the profile, ask only: §0 harness (when not obvious from the environment), the §7 commands and worst failure (never inferable safely), §11 protected files, §1 SDD scope, and any section they flag as a deviation. Record the acceptance in `decisions/answers.md`.
 
@@ -411,7 +412,7 @@ only.
    review) ever be used? (Default: only with explicit developer
    approval per invocation; never assumed available.)
 
-## 22. Autonomy
+## 22. Autonomy and permissions
 
 Policy: `reference/autonomy-policy.md`. Autonomy is controlled
 execution, not blanket permission; no autonomous workflow can advance
@@ -432,6 +433,19 @@ SDD state or mark work complete.
      Why?
    - What may they do outside the repository without asking? (Default:
      nothing.)
+5. Which permission mode will the developers use? (Default: the automatic
+   mode of each harness, where a classifier or a sandbox decides instead of
+   a prompt for every action; never a full bypass. The setting per harness is
+   in the policy, § Permission posture.) It is a personal setting: the
+   installer recommends it in the final summary and doesn't write it.
+6. Does the machine hold sensitive data or credentials, or will the agent
+   read untrusted content? If yes, recommend the harness's sandbox, and say
+   what it doesn't cover. (Default: no sandbox beyond what the harness turns
+   on itself.) Ask; never open files to find out.
+7. Who reviews the pull requests, and who merges them? (Default: the
+   developer does both; an agent never merges.) If §11.11 says that one
+   person works alone, state the default and confirm. The answer goes into
+   the git policy in `AGENTS.md`.
 
 ## 23. Session recovery
 
