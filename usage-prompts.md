@@ -77,3 +77,9 @@ It checks that tasks, specs, decisions and memory reflect what happened, updates
 ```text
 Use the sdd-update skill to bring this project's SDD harness up to date with the latest kit version. Show me what changed before applying anything.
 ```
+
+## Audit the instructions after a model change
+
+```text
+Use the sdd-update skill to run only the instruction audit. Propose the edits as a numbered list and change nothing until I pick.
+```

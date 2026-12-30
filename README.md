@@ -88,7 +88,7 @@ Nothing in the kit phones home, stores credentials, or enables external access b
 
 ## Staying up to date
 
-To get notified of new kit versions, watch this repository's releases (**Watch → Custom → Releases** on GitHub). To update an installed project, invoke the `sdd-update` skill in it — the skill fetches the kit at the latest tag, refreshes unmodified assets mechanically, merges adapted files with your approval, and follows the migration notes in [`CHANGELOG.md`](CHANGELOG.md). Updates are per-repository: once one teammate merges the update, everyone else gets it with `git pull`.
+To get notified of new kit versions, watch this repository's releases (**Watch → Custom → Releases** on GitHub). To update an installed project, invoke the `sdd-update` skill in it — the skill fetches the kit at the latest tag, refreshes unmodified assets mechanically, merges adapted files with your approval, and follows the migration notes in [`CHANGELOG.md`](CHANGELOG.md). After a model change, the same skill's instruction audit rereads `AGENTS.md` and the skills and proposes what to trim; it edits nothing without approval. Updates are per-repository: once one teammate merges the update, everyone else gets it with `git pull`.
 
 ## Key files
 
