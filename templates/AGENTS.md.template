@@ -147,6 +147,8 @@ The SDD roles are defined in `{{HARNESS_DIR}}/agents/`. Use them as subagents wh
 
 {{GIT_POLICY}}
 
+End every commit that belongs to an SDD task with the line `Unit: <task id>`, because `scripts/check.sh` uses it to find the approved scope the change must stay inside. Without that line it falls back to the branch name, `<kind>/<task-id>-<slug>`.
+
 ## Protected areas
 
 {{PROTECTED_AREAS}}

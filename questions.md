@@ -134,9 +134,9 @@ Questions:
 ## 8. Git policy
 
 1. Should the agent create one branch per SDD feature?
-2. What branch naming convention should be used?
+2. What branch naming convention should be used? (Default: `<kind>/<task-id>-<slug>`, for example `feat/TASK-012-add-login`. `scripts/check.sh` finds the task from a branch that ends in `-<slug>`, or is `<kind>/<slug>`, when no commit names it. With another convention, the commits must.)
 3. Should the agent commit after each task, after each spec, or only at the end?
-4. Should commit messages reference task IDs?
+4. Any commit message convention (types, issue references)? Commits for an SDD task always end with `Unit: <task id>`, because `scripts/check.sh` reads it to find the approved scope; this line is not optional.
 5. Should the agent open pull requests?
 6. Should the agent avoid git operations entirely unless explicitly requested?
 

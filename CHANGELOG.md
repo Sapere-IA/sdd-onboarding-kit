@@ -24,6 +24,7 @@ Work since the last release (v4.0.0 on branch `v4`). This is not a release yet: 
 - Approval by word tested live in Claude Code 2.1.358. The one-time code never reaches the model before it is spent, but Claude Code saves the step-1 message, code included, in the session transcript. The installer now always adds `Read` deny rules on the transcripts and the prompt history with this hook; the README no longer claims the code stays out of them.
 - Spec documents no longer carry `status` or `human_approval` in their frontmatter. `requirements.md` and `design.md` are hashed at approval, so an approved spec kept saying `spec_draft` / `pending`. The status lives in `tasks.json`, the approval in `approval.json`.
 - Claude Code hook snippets use the exec form (`"command": "bash"`, `"args": ["${CLAUDE_PROJECT_DIR}/…"]`): independent of the current directory, safe with spaces, no executable bit needed.
+- `Unit: <task id>` commit trailer: the line `check.sh` reads to find a change's approved scope. It replaces `Task: <id> (<slug>)` in the commit template and is a fixed rule in the `AGENTS.md` template, so projects without the `git-discipline` pack get it too. The default branch name is `<kind>/<task-id>-<slug>`, the fallback when no commit has the line.
 
 ### Migration
 

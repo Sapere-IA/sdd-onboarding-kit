@@ -45,8 +45,8 @@ Use this file during onboarding to record the developer's answers.
 ## Git policy
 
 - Branch creation:
-- Branch naming:
-- Commit policy:
+- Branch naming (default `<kind>/<task-id>-<slug>`):
+- Commit policy (SDD commits end with `Unit: <task id>`):
 - Pull request policy:
 
 ## Hooks

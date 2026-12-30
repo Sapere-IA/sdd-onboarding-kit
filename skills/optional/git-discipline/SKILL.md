@@ -28,9 +28,11 @@ for spec approval, review, or the documentation phase.
 6. **Do not merge PRs unless explicitly instructed.** Merging is a
    human decision (see also `reference/autonomy-policy.md` — never
    autonomous).
-7. **When commits are requested, reference the task/spec** (task ID,
-   spec slug) in the message, following the project's convention from
-   `AGENTS.md` / `questions.md` §8 answers.
+7. **When commits are requested, name the task** with a `Unit: <task id>`
+   line in the message's last paragraph, one per task, with nothing else
+   on the line. `scripts/check.sh` reads it to find the approved scope the
+   change must stay inside. Leave it out when the commit belongs to no SDD
+   task. Follow the project's convention in `AGENTS.md` for the rest.
 
 A project may pre-authorize specific operations in its git policy
 (e.g. "commit after each task"); everything not pre-authorized stays
@@ -60,10 +62,12 @@ ask-first.
 
 1. Inspect `git status` and the diff before any action; never overwrite
    uncommitted developer changes.
-2. If a branch is needed, follow the project's naming convention; ask if
-   none is defined.
-3. For commits, fill `templates/commit-message.template`: task/spec
-   reference, what changed, why. Check the diff for secrets first.
+2. If a branch is needed, follow the project's naming convention; if none
+   is defined, use `<kind>/<task-id>-<slug>` (`feat/TASK-012-add-login`).
+   `scripts/check.sh` reads the task from it when no commit has a `Unit:`
+   line.
+3. For commits, fill `templates/commit-message.template`: what changed,
+   why, and the `Unit:` line. Check the diff for secrets first.
 4. For PRs, fill `templates/pr-description.md.template` from the
    reviewer's output (see mapping below).
 5. For release notes/changelogs, fill

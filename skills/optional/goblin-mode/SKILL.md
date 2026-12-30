@@ -130,13 +130,13 @@ branch. Write the branch name to `tasks.json` `links.branch`.
   If one of them must change, or a feedback file asks for a change to one,
   stop the run (§ When the run stops early).
 - Render the spec, set `spec_ready`, then `human_approved` (the record
-  covers it). Commit: `spec: <slug> (TASK)`.
+  covers it). Commit: `spec: <slug> (TASK)`, with the `Unit:` line.
 
 ### 4. Implement
 
 `sdd-workflow` § 6, unchanged: `in_progress`, subtasks in order, tests,
 validation, markers in `tasks.md`. Commit at least once per subtask group
-using `templates/commit-message.template` (task ID in every message), then
+using `templates/commit-message.template` (a `Unit: <task id>` line in every message), then
 set `review`.
 
 ### 5. Review
