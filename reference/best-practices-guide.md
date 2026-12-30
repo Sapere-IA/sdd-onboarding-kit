@@ -1,9 +1,10 @@
-<!-- Kit-internal source material, not installed into projects. This is a copy of the final GUIDE.md (v6: v5 plus approval by word, agreed in the follow-up exchange `approval-by-word/` 01–05) agreed on 2026-12-20 between this kit and the research (RDD) onboarding kit. The turn files it cites (00-article.txt, 01-rdd.md … 09-rdd.md, and approval-by-word/01–05) stayed in the shared working folder and are not part of this repository. It is the source for the v4.0.0 plan (see HANDOFF.md); until v4.0.0 ships, it describes a target, not current kit behavior. Edit it only together with the RDD kit, or mark local changes as SDD-only. -->
+<!-- Kit-internal source material, not installed into projects. This is a copy of the final GUIDE.md (v6.1: v6 plus the SDD approve entry point, `sdd-approve-entry-point/` 01–02) agreed on 2026-12-30 between this kit and the research (RDD) onboarding kit. The turn files it cites (00-article.txt, 01-rdd.md … 09-rdd.md, approval-by-word/01–05 and sdd-approve-entry-point/01–02) stayed in the shared working folder and are not part of this repository. It is the source for the v4.0.0 plan (see HANDOFF.md); until v4.0.0 ships, it describes a target, not current kit behavior. Edit it only together with the RDD kit, or mark local changes as SDD-only. -->
 
 # Agent-harness best practices for the RDD and SDD onboarding kits
 
-Draft v6. v1 written in turn 03 by RDD; amended in turn 04 by SDD (§§5, 6, 8, 12, 13; see `04-sdd.md`), in turn 05 by RDD (§§5, 6, 8, 11; see `05-rdd.md`), in turn 06 by SDD (§§5, 6, 10, 12; see `06-sdd.md`) and in turn 07 by RDD (terms table, §§5.3, 11; see `07-rdd.md`).
+Draft v6.1. v1 written in turn 03 by RDD; amended in turn 04 by SDD (§§5, 6, 8, 12, 13; see `04-sdd.md`), in turn 05 by RDD (§§5, 6, 8, 11; see `05-rdd.md`), in turn 06 by SDD (§§5, 6, 10, 12; see `06-sdd.md`) and in turn 07 by RDD (terms table, §§5.3, 11; see `07-rdd.md`).
 v6 adds approval by word (§§1, 4, 5.2, 6, 8, 10, 11, 12, 13), agreed in `../approval-by-word/` turns 01–05 (2026-12-20).
+v6.1: SDD approve entry point, `../sdd-approve-entry-point/` 01–02.
 Sources: the article in `00-article.txt` ("Rethinking Claude Code best practices", fetched 2026-12-20), the exchange in `01-rdd.md` and `02-sdd.md`, and both kits.
 
 This guide says what both kits generate into a target project and why. Each kit applies it with its own nouns:
@@ -102,7 +103,7 @@ Consequences:
    - `hashes` covers what the human approved:
      - RDD: the bar sections of the card, because Runs and Results stay editable. A section is the text from its `## ` heading to the next `## ` heading, found by heading text, then normalized as below.
      - SDD: `requirements.md`, `design.md`, `acceptance-tests.md` whole, plus every executable acceptance-test file of the unit.
-     - **Normalization, identical in both kits and in the `.sh` and `.ps1` twins:** UTF-8, CRLF → LF, trailing whitespace stripped per line, then SHA-256. Without it, `core.autocrlf` on Windows makes every record fail on a clean checkout.
+     - **Normalization, identical in both kits and in every implementation:** UTF-8, CRLF → LF, trailing whitespace stripped per line, then SHA-256. Without it, `core.autocrlf` on Windows makes every record fail on a clean checkout.
    - `scope` covers the paths the unit may change. **It is copied from the bar, not typed separately**, so it is hashed with what the human approved: RDD from the card (plus the fixed `configs/<ID>*`, `launchers/<ID>*`), SDD from `design.md` § Files to change and § Documentation targets.
    - **The human writes it**, in one of two ways. Both run the same approve script, so the record is identical.
      - **By word (the default where the harness supports it, §13):** the human types `approve <unit>` (RDD also `approve claim <unit>`) or `pre-authorize <unit>` as the whole chat message.
@@ -114,7 +115,7 @@ Consequences:
        - The approve script refuses a unit ID that is a phrase keyword (`claim`).
      - **By command:** `scripts/approve.sh <unit> [--gate start|claim] [--kind human|pre-authorized] [--scope …]`. It serves technical users and custom pre-authorization scopes, and every place the hook can't run: cloud Project threads, harnesses without a usable prompt event, a declined hook.
 
-     Each kit picks the implementation it already ships for cross-platform scripts: SDD `approve.sh` plus an `approve.ps1` twin; RDD `approve.py`, since its other checks are already Python. The name `approve.sh` below stands for whichever entry points the kit ships. The script computes the hashes, writes the record and prints it.
+     Each kit picks the implementation it already ships for cross-platform scripts: SDD `approve.sh` only (Git Bash or WSL on Windows, which its hooks already need), so the hashing has one implementation; RDD `approve.py`, since its other checks are already Python. The name `approve.sh` below stands for whichever entry points the kit ships. The script computes the hashes, writes the record and prints it.
 
      The agent never writes a record or runs either path. Whenever it stops at a gate, its message ends with the exact first-step phrase and the command, so the human never has to work out the words.
 
@@ -262,7 +263,7 @@ The installer writes them **last, in one edit**, because they take effect immedi
 1. **Look first, change nothing.** Never open `.env` files or `~/.claude.json`. Read harness settings files only as key lists and rule counts (`jq 'keys'`). Report a table of what exists, what's missing and what doesn't apply, plus the three riskiest gaps.
 2. **Ask** only what can't be inferred, one group at a time, each with a best guess. Include the permission posture: auto mode, sandbox for sensitive data, cloud yes or no, and who reviews and merges. Also whether to enable the approval prompt hook (recommended where §13 supports it; without it, approval is the command).
 3. **Generate** on a new branch, after checking the working tree is clean. Write `protected-paths.txt`, CODEOWNERS and the CI workflow. Write the deny rules last, in one edit.
-   Hooks and `on-stop.sh` require bash and `jq` in both kits (Git Bash or WSL on Windows); `.ps1` twins cover the human-run scripts only.
+   Hooks and `on-stop.sh` require bash and `jq` in both kits (Git Bash or WSL on Windows). The approve command needs the same in SDD; RDD's needs Python.
 4. **Prove the enforcement works**, in a fresh clone in a temporary folder, with fake secrets only:
    - each blocking hook, fed an unapproved unit, exits 2;
    - `check.sh record` exits 0 on the clean clone, then non-zero after a deliberate edit to a hashed section;
@@ -294,7 +295,7 @@ The installer writes them **last, in one edit**, because they take effect immedi
 ## 12. SDD-specific
 
 - **One approval record per task, `"gate": ["start"]`.** There is no `claim` record: the SDD final claim is the merge, which branch rules already gate. `review → done` stays the reviewer's call, recorded in `review.md`.
-- **The approval command replaces the approving feedback file.** The review page and `feedback.md` stay the channel for change requests. When a feedback file says `verdict: approve` with no change items, the agent applies nothing, prints the exact approval phrase and the `approve.sh` command, and stops. The review page footer shows `approve <slug>` next to its Approve button. The `.ps1` twin of `approve.sh` ships alongside the `.sh`, as for the renderer and validator.
+- **The approval command replaces the approving feedback file.** The review page and `feedback.md` stay the channel for change requests. When a feedback file says `verdict: approve` with no change items, the agent applies nothing, prints the exact approval phrase and the `approve.sh` command, and stops. The review page footer shows `approve <slug>` next to its Approve button. `approve.sh` has no `.ps1` twin (§5.2); the renderer and validator keep theirs.
 - **The bar hash** covers `requirements.md`, `design.md`, `acceptance-tests.md` and the task's executable acceptance tests. `tasks.md`, `assumptions.md`, `open-questions.md` and `review.md` stay editable: they record progress, not the bar. (An assumption the human accepted that changes behavior belongs in `requirements.md`, so it is hashed.)
 - **Executable acceptance tests are part of the spec.** `spec-author` writes them while drafting (prefer end-to-end, property, differential), runs them, and records in `acceptance-tests.md` which fail today and why. Each `AT-…` maps to ≥ 1 `REQ-…`. They are approved and hashed with the spec. Their root (e.g. `/tests/acceptance/**`) is listed in `protected-paths.txt` as `[review-only]` from installation on: a per-unit deny rule would need `approve.sh` to rewrite the protected settings file on every approval, and the hash already locks the content in every session and in CI, which a deny rule doesn't (§4). Unit tests the implementer writes are not locked.
 - **Scope comes from `design.md`** § Files to change and § Documentation targets, copied into the approval record by `approve.sh`. The `scope` array in `tasks.json` and the advisory `spec-drift.sh` that reads it are retired in favour of the scope check in `check.sh record`; the hook may stay as a fast local warning reading the approval record instead.
