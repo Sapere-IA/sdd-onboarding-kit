@@ -1,0 +1,24 @@
+[
+  {
+    "kind": "human",
+    "unit": "example-feature",
+    "gate": [
+      "start"
+    ],
+    "approver": "Example Developer",
+    "approved_at": "2026-12-30T20:13:44Z",
+    "via": "command",
+    "hashes": {
+      "specs/example-feature/acceptance-tests.md": "4e19223a6f30b610257e8286e2cc7a0b6f31c9656170aeb0f291a1686d19159c",
+      "specs/example-feature/design.md": "f53dd60d28c6aad7655641c7c4ea6b5090eeb00e6d561fb3713816fa927b7739",
+      "specs/example-feature/requirements.md": "085d9da1f041b6091e574f7793f71bb3601cf7835d75c80918001f3e64d61c0c",
+      "tests/acceptance/test_recent.py": "9cb11436314806b4806cd940856b20158486ed810acf7de8d32f715b20a82591"
+    },
+    "scope": [
+      "/README.md",
+      "/src/cli.py",
+      "/src/commands/recent.py",
+      "/tests/test_recent.py"
+    ]
+  }
+]

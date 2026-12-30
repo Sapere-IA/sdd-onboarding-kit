@@ -136,9 +136,9 @@ footer .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; justify-content: 
 
 <main id="top">
 <div class="wrap hero">
-  <span class="tag">Spec Driven Development · v3.2.0</span>
+  <span class="tag">Spec Driven Development · v4.0.0</span>
   <h1>Spec first.<br><em class="hl">Code second.</em></h1>
-  <p class="lead">Install a spec-before-code harness in any repository. Your coding agent writes a short spec, you approve it in the browser, then it builds exactly that. Works with Claude Code, Codex CLI, Cursor, OpenCode and Antigravity.</p>
+  <p class="lead">Install a spec-before-code harness in any repository. Your coding agent writes a short spec, you review it in the browser and approve it, then it builds exactly that. Works with Claude Code, Codex CLI, Cursor, OpenCode and Antigravity.</p>
   <div class="cta">
     <a class="btn primary" href="#install">Install in one prompt</a>
     <a class="btn" href="specs/example-feature/spec.html">See an example spec</a>
@@ -146,8 +146,8 @@ footer .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; justify-content: 
   </div>
   <div class="facts">
     <div><b>Any repository</b><span>Language and framework agnostic</span></div>
-    <div><b>Local-first</b><span>No MCPs, CLIs or runtimes required</span></div>
-    <div><b>You approve first</b><span>No production code before the spec is approved</span></div>
+    <div><b>Local-first</b><span>No MCPs or cloud services; needs bash, git and jq</span></div>
+    <div><b>You approve first</b><span>No code before your approval, a record only you create</span></div>
     <div><b>MIT</b><span>Free to use and adapt</span></div>
   </div>
 </div>
@@ -157,10 +157,10 @@ footer .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; justify-content: 
   <p class="lead">One loop, every task. State lives in files (<code>tasks.json</code>, <code>specs/</code>, <code>history.md</code>), not in chat.</p>
   <ol class="flow">
     <li><span>You pick or describe a task.</span></li>
-    <li><span>The agent writes a concise spec: requirements, design, tasks. No code yet.</span></li>
-    <li class="gate"><span><strong>You review and approve the spec</strong> in one interactive page.</span></li>
-    <li><span>The agent implements only what was approved.</span></li>
-    <li><span>Tests and validation run.</span></li>
+    <li><span>The agent writes a concise spec and its acceptance tests. No code yet.</span></li>
+    <li class="gate"><span><strong>You review the spec</strong> in one interactive page <strong>and approve it</strong>. Only you can.</span></li>
+    <li><span>The agent implements only what was approved, without changing the spec or its tests.</span></li>
+    <li><span><code>check.sh</code> verifies the approval, the scope and the tests.</span></li>
     <li><span>A reviewer checks that requirements, design, code and tests line up.</span></li>
     <li><span>Affected docs are updated. A task with stale docs is not done.</span></li>
     <li><span>The task is marked done, or sent back for correction.</span></li>
@@ -174,8 +174,9 @@ footer .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; justify-content: 
     <ol class="steps">
       <li>Render it: <code>sh scripts/render-spec.sh specs/&lt;feature-slug&gt;/</code> (Windows: <code>scripts/render-spec.ps1</code>). It writes <code>specs/&lt;feature-slug&gt;/spec.html</code>.</li>
       <li>Open it. The overview shows <strong>at a glance</strong> and <strong>needs your decision</strong>; each document has its own tab. Light and dark themes.</li>
-      <li>Per item: <strong>Accept, Change, Reject, Answer or Comment</strong>. Then approve or request changes.</li>
+      <li>Per item: <strong>Accept, Change, Reject, Answer or Comment</strong>. Then pick a verdict.</li>
       <li>Save <code>feedback.md</code> (or copy it) and tell the agent <em class="hl">“read the feedback”</em>. It updates the markdown, which stays the source of truth, and re-renders the page.</li>
+      <li>Approve: type <code>approve &lt;feature-slug&gt;</code> in the chat and confirm with the code it shows you, or run <code>scripts/approve.sh &lt;feature-slug&gt;</code>. The page's Approve button alone doesn't approve.</li>
     </ol>
     <p><a href="specs/example-feature/spec.html">Open the example spec</a></p>
   </div>
@@ -194,7 +195,7 @@ footer .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; justify-content: 
   </ol>
   <div class="prompt" id="install-prompt">Read `sdd-onboarding-kit/instructions.md` and configure this repository to use Spec Driven Development with this harness. Ask me all necessary questions before making project-specific decisions.<button class="copy" type="button" data-copy="install-prompt">Copy</button></div>
   <p>The agent confirms your harness, inspects the repository, asks the questions in <code>questions.md</code> and generates a project-specific harness in that harness's own layout.</p>
-  <div class="note"><strong>Short on time?</strong> Accept the recommended defaults in one answer. Only the project-specific questions remain: commands, protected files, SDD scope.</div>
+  <div class="note"><strong>Short on time?</strong> Accept the recommended defaults in one answer. Only the project-specific questions remain: commands, protected files, SDD scope. The scripts need bash, git and <code>jq</code> (on Windows, Git Bash or WSL).</div>
 </div></div></section>
 
 <section id="installed"><div class="wrap">
@@ -208,6 +209,17 @@ footer .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; justify-content: 
     <div class="card"><h3>Spec page renderer</h3><p><code>render-spec.sh</code> and <code>.ps1</code>: one interactive review page per feature, nothing to install.</p></div>
     <div class="card"><h3>Files, not chat</h3><p><code>specs/</code>, <code>tasks.json</code>, <code>history.md</code>, <code>decisions/answers.md</code>, a project map, validation scripts and the <code>sdd-update</code> self-update skill.</p></div>
   </div>
+</div></section>
+
+<section id="enforcement"><div class="wrap">
+  <h2>Rules that hold</h2>
+  <p class="lead">They don't depend on the agent remembering them.</p>
+  <div class="cards c3">
+    <div class="card"><h3>Approval is a file</h3><p><code>approval.json</code> holds hashes of the spec and its tests, and the files the task may change. If the spec changes, it needs a new approval.</p></div>
+    <div class="card"><h3>One check</h3><p><code>scripts/check.sh</code> verifies approvals, scope, traceability and tests, when the agent stops and on every pull request (both optional, recommended).</p></div>
+    <div class="card"><h3>Protected files</h3><p>One list names the files that decide what passes. The agent gets deny rules for them, and CODEOWNERS sends their changes to a person.</p></div>
+  </div>
+  <p>Hooks and deny rules guard against accidents and don't load in every session. The CI check, CODEOWNERS and the branch rules are the real boundary. <a href="DOCUMENTATION.html#enforcement">How it works</a></p>
 </div></section>
 
 <section id="harnesses"><div class="wrap">
@@ -226,7 +238,7 @@ footer .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; justify-content: 
 
 <section id="optional"><div class="wrap">
   <h2>Optional, never default</h2>
-  <p class="lead">Ten skill packs, example hooks and MCPs. Nothing is installed or enabled without your selection.</p>
+  <p class="lead">Eleven skill packs, example hooks, a CI check and MCPs. Nothing is installed or enabled without your selection.</p>
   <div class="tw"><table>
     <tbody>
       <tr><td><code>context-audit</code> · <code>project-map</code></td><td>Keep the context window lean; refresh the project map.</td></tr>
@@ -236,6 +248,8 @@ footer .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; justify-content: 
       <tr><td><code>decision-log</code> · <code>documentation-update</code></td><td>Durable decisions in versioned files; docs current at task close.</td></tr>
       <tr><td><code>failure-learning</code></td><td>Turn real mistakes into lessons, and repeated ones into checks; proposed, never written silently.</td></tr>
       <tr><td><code>ui-qa</code> · <code>spec-from-screenshot</code></td><td>Verify UIs in a browser (Playwright scoped to one agent); turn screenshots into spec material.</td></tr>
+      <tr><td><code>goblin-mode</code></td><td>One pre-authorized task, unattended, up to a pull request. Never merges.</td></tr>
+      <tr><td>CI check</td><td>Runs <code>check.sh</code> on every pull request, on GitHub Actions or GitLab CI. Recommended.</td></tr>
       <tr><td>Hooks · MCPs</td><td>Harness-neutral example hooks and MCP notes, all off until you approve them.</td></tr>
     </tbody>
   </table></div>
@@ -246,7 +260,7 @@ footer .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; justify-content: 
   <ul class="checks">
     <li><strong>Spec approval comes first.</strong> No production code before it.</li>
     <li><strong>Hooks and MCPs are off by default.</strong> Each one needs your approval.</li>
-    <li><strong>Autonomy is read-only.</strong> Monitoring CI is fine; deploying, merging or marking tasks done never runs unattended.</li>
+    <li><strong>Autonomy is read-only.</strong> Monitoring CI is fine; deploying or merging never runs unattended. One opt-in pack may finish a task you pre-authorized.</li>
     <li><strong>Git mutations ask first.</strong> No commit, push or force-push without an explicit request.</li>
     <li><strong>No secrets in memory.</strong> Lessons and decisions are proposed; nothing is written without approval.</li>
     <li><strong>Nothing phones home.</strong> The default install is fully local, with no stored credentials.</li>
@@ -261,7 +275,7 @@ footer .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; justify-content: 
       <tr><td><code>questions.md</code></td><td>Decisions the agent asks before writing files</td></tr>
       <tr><td><code>agents/</code> · <code>skills/</code></td><td>Role templates, the core skills (<code>sdd-workflow</code>, <code>sdd-update</code>, <code>bro</code>, <code>closing</code>) and optional packs</td></tr>
       <tr><td><code>templates/</code></td><td>Files the agent adapts to the target project, including the spec page assets</td></tr>
-      <tr><td><code>scripts/</code></td><td>Spec renderer (<code>sh</code> and PowerShell) and structure validators</td></tr>
+      <tr><td><code>scripts/</code></td><td>Approval, checks, spec renderer (<code>sh</code> and PowerShell) and structure validators</td></tr>
       <tr><td><code>hooks/</code> · <code>mcps/</code></td><td>Hook policy, wiring snippets, example scripts; MCP criteria</td></tr>
       <tr><td><code>reference/</code></td><td>SDD theory, harness primitives mapping, policies</td></tr>
       <tr><td><code>specs/example-feature/</code></td><td>Complete example spec: markdown sources plus <a href="specs/example-feature/spec.html"><code>spec.html</code></a></td></tr>

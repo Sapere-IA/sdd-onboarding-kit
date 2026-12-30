@@ -15,7 +15,7 @@ Use the SDD workflow. Review `tasks.json`, select the next pending task marked w
 ## Create a new task
 
 ```text
-Create a new SDD task for: <description>. First generate requirements/design/tasks and do not implement anything until I approve the spec.
+Create a new SDD task for: <description>. First write the spec with its acceptance tests, and do not implement anything until I approve the spec.
 ```
 
 ## Approve a spec
@@ -24,7 +24,7 @@ Create a new SDD task for: <description>. First generate requirements/design/tas
 approve <feature-slug>
 ```
 
-Type it as the whole message, then confirm with the code it shows you (only where the approval hook is installed). Otherwise run `scripts/approve.sh <feature-slug>` in a terminal, then tell the agent: `I approved <feature-slug>; continue.` The agent can't approve for you, and a message saying you approve isn't enough.
+Type it as the whole message, then confirm with the code it shows you (only where the approval hook is installed). Otherwise run `scripts/approve.sh <feature-slug>` in a terminal, then tell the agent: `I approved <feature-slug>; continue.` The agent can't approve for you, and a message saying you approve isn't enough. If the spec changes after you approve it, approve it again.
 
 ## Implement an approved spec
 
@@ -36,6 +36,36 @@ Implement feature `<feature-slug>` following the approved spec strictly. Run tes
 
 ```text
 Use the reviewer to validate the implementation of `<feature-slug>` against requirements.md, design.md and tasks.md. Run tests and tell me if it can be marked as done.
+```
+
+## Check the work
+
+```text
+Run `scripts/check.sh all` and explain what fails. Fix what you can; tell me what only I can clear.
+```
+
+You can run it yourself too. Exit 0 means everything passes, 1 means the agent can fix it, and 3 means it waits for you: a missing approval, a spec changed after approval, or a protected file.
+
+## Run one task unattended
+
+Needs the optional `goblin-mode` pack. First allow it, as the whole message or in a terminal:
+
+```text
+pre-authorize <feature-slug>
+```
+
+```bash
+scripts/approve.sh <feature-slug> --kind pre-authorized
+```
+
+Then invoke `goblin-mode`. It takes that task to a pull request and never merges.
+
+## Turn repeated mistakes into checks
+
+Needs the optional `failure-learning` pack:
+
+```text
+Use the failure-learning skill to run its periodic pass. Propose the checks and add nothing until I pick.
 ```
 
 ## Render a spec for reading

@@ -1,9 +1,10 @@
 # SDD examples
 
 A complete example spec lives in the kit under `specs/example-feature/` — markdown
-sources filled in end-to-end through review, plus the rendered page `spec.html`
-(open it in a browser to see the target output and the feedback controls). The fragments below are quick
-references; the full markdown conventions are in `spec-format.md`.
+sources, an approval record (`approval.json`), and the rendered page `spec.html`
+(open it in a browser to see the target output and the feedback controls). It shows a
+spec that is approved and not implemented yet. The code and test files it names aren't
+in the kit, so its record can't be checked there. The fragments below are quick references; the full markdown conventions are in `spec-format.md`.
 
 ## Example task entry
 

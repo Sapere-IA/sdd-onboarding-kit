@@ -9,7 +9,7 @@ created: 2026-07-22
 
 ## Summary
 
-- Style: `pytest, one behavior per test` · Command: `pytest tests/test_recent.py` · Location: `tests/test_recent.py`
+- Style: `pytest, one behavior per test` · Command: `pytest tests/acceptance/test_recent.py`
 
 ## Acceptance tests
 
@@ -48,6 +48,10 @@ created: 2026-07-22
 - **When:** `notes recent`
 - **Then:** "You do not have any notes yet." and exit 0
 :::
+
+## Executable tests
+
+- `tests/acceptance/test_recent.py` — AT1, AT2, AT-ERR-1 and AT-EDGE-1 fail: the `recent` command doesn't exist yet.
 
 ## Manual checks
 

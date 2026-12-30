@@ -104,6 +104,7 @@
 - `skills/sdd-workflow/task-state-machine.md`
 - `skills/sdd-workflow/workflow.md`
 - `specs/example-feature/acceptance-tests.md`
+- `specs/example-feature/approval.json`
 - `specs/example-feature/assumptions.md`
 - `specs/example-feature/design.md`
 - `specs/example-feature/open-questions.md`

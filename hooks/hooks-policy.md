@@ -23,7 +23,7 @@ Hook support differs per harness (`reference/harness-primitives.md`):
 | Harness | Hook mechanism | Kit support |
 | --- | --- | --- |
 | Claude Code | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `PreCompact`, `SessionStart`, `Stop`, `UserPromptSubmit`) | Full: scripts + wiring snippets |
-| Codex CLI | `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`; same events, payload and exit codes as Claude Code; loads once the project is trusted | Full: same snippets as Claude Code |
+| Codex CLI | `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`; same events and exit codes as Claude Code, but edits arrive as a patch; loads once the project is trusted, and each hook once the developer trusts it in `/hooks` | Full: scripts + wiring in the Codex command form |
 | Cursor | `.cursor/hooks.json` (`preToolUse`, `afterFileEdit`, `beforeShellExecution`, `afterShellExecution`, `preCompact`, `sessionStart`, `beforeSubmitPrompt`) | Full: scripts read Cursor payloads; `SDD_HOOK_OUTPUT=cursor` for JSON denies |
 | Antigravity | `.agents/hooks.json` (`PreToolUse`, `PostToolUse`; tool names `write_to_file`, `replace_file_content`, `run_command`) | Full: scripts read `toolCall` payloads; `SDD_HOOK_OUTPUT=antigravity` |
 | OpenCode | JavaScript plugins in `.opencode/plugins/` (`tool.execute.before/after`) — no shell hooks | Via a small plugin that shells out to the same scripts (snippet provided) |
