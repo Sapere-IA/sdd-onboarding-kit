@@ -35,6 +35,7 @@ For every functional requirement:
 
 ## 4. Testing
 
+- [ ] The executable acceptance tests pass, and `scripts/check.sh record` confirms they have not changed since approval.
 - [ ] New tests were added where needed.
 - [ ] Existing tests were updated only when justified.
 - [ ] Tests assert behavior, not implementation details, unless appropriate.

@@ -18,7 +18,7 @@ Before writing code, verify:
 2. The task status is `human_approved` or `in_progress`.
 3. `specs/<feature-slug>/requirements.md` exists.
 4. `specs/<feature-slug>/design.md` exists.
-5. `specs/<feature-slug>/tasks.md` exists.
+5. `specs/<feature-slug>/tasks.md` and `specs/<feature-slug>/acceptance-tests.md` exist.
 6. `specs/<feature-slug>/approval.json` holds an approval record. Never write or edit it.
 7. You know the validation commands or there is an explicit TODO.
 
@@ -31,6 +31,7 @@ Read only the context needed for implementation:
 - approved `requirements.md`;
 - approved `design.md`;
 - approved `tasks.md`;
+- approved `acceptance-tests.md` and the test files it lists;
 - the project instruction file (`AGENTS.md`);
 - architecture/conventions docs referenced by the spec;
 - relevant code files.
@@ -43,7 +44,7 @@ For each task in `tasks.md`:
 
 1. Read the related requirement(s).
 2. Make the smallest coherent code change.
-3. Add or update tests when required.
+3. Add or update unit and integration tests when required. The acceptance tests already exist; make them pass.
 4. Mark the task item complete only if actually completed: change its status marker in `tasks.md` to `[x]` (use `[>]` in progress or `[!]` blocked for partial states). Re-render the spec (`sh scripts/render-spec.sh specs/<feature-slug>/`) when you stop, so the page shows current progress.
 5. Run targeted validation if configured.
 6. Continue to the next task.
@@ -54,6 +55,7 @@ For each task in `tasks.md`:
 - Do not change protected files without approval.
 - Do not rewrite unrelated code.
 - Do not remove tests to make validation pass.
+- Never edit `acceptance-tests.md` or the files under its § Executable tests: they were approved with the spec, and any change voids the approval. If one is wrong, stop, say which and why, and set the task to `spec_draft` for a new approval.
 - Do not mark implementation complete if tests fail unless the developer explicitly accepts a known failing state.
 
 ## Validation
@@ -63,6 +65,7 @@ Run configured commands:
 ```bash
 scripts/run-tests.sh
 scripts/run-lint.sh
+scripts/run-acceptance.sh <paths in § Executable tests>
 scripts/init.sh
 ```
 

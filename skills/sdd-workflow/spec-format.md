@@ -8,7 +8,7 @@ specs/<feature-slug>/
 ├── design.md
 ├── tasks.md
 ├── review.md
-├── acceptance-tests.md    # when acceptance tests are drafted
+├── acceptance-tests.md    # required: approval refuses a spec without it
 ├── assumptions.md         # when assumptions were made
 ├── open-questions.md      # when questions are unresolved
 ├── approval.json          # approval records, written only by scripts/approve.sh
@@ -73,7 +73,7 @@ The **bar** is what the human approves: `requirements.md`, `design.md`, `accepta
 Two sections are read by scripts, so keep them in this form:
 
 - `design.md` § Files to change: the first cell of each row is the path in backticks: a file, `dir/` for everything below it, or a glob with `*` within one segment. Rows whose Change starts with "Do not change" are not in scope.
-- `design.md` § Documentation targets and `acceptance-tests.md` § Executable tests: `None.`, or one line per path: ``- `path` — what``.
+- `design.md` § Documentation targets and `acceptance-tests.md` § Executable tests: `None.`, or one line per path: ``- `path` — what``. For the tests, "what" is today's result: ``- `tests/acceptance/recent.py` — AT1, AT2 fail: no `recent` command``.
 
 The human approves with `approve <slug>` in the chat (where the approval hook is installed) or by running `scripts/approve.sh <slug>`. Either way the script appends a record to `approval.json`: a JSON list of `{kind, unit, gate, approver, approved_at, via, hashes, scope}`. The hashes are taken over normalized text (CRLF → LF, trailing whitespace stripped per line, SHA-256). The scope is the Files to change and Documentation targets paths. Agents never write or edit `approval.json`. Changing the bar after approval invalidates the record, and the change needs a new approval. Rules: `scripts/sdd-bar.sh`.
 
@@ -87,7 +87,7 @@ Each file owns one content type. Everything else **references by ID** — `REQ-0
 | `design.md` | The technical plan |
 | `tasks.md` | Implementation sequencing |
 | `review.md` | Verdicts and evidence |
-| `acceptance-tests.md` | Test scenarios |
+| `acceptance-tests.md` | Test scenarios, the test files that execute them, and their result before the work |
 | `assumptions.md` / `open-questions.md` | Explicit uncertainty |
 
 ## Conciseness rules

@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 
 You create precise, implementable specs for SDD tasks.
 
-You do not implement production code.
+You do not implement production code. The only code you write is the executable acceptance tests.
 
 ## Inputs
 
@@ -28,7 +28,10 @@ Create or update:
 specs/<feature-slug>/requirements.md
 specs/<feature-slug>/design.md
 specs/<feature-slug>/tasks.md
+specs/<feature-slug>/acceptance-tests.md
 ```
+
+and the executable acceptance tests it lists, under the project's acceptance-test root (`AGENTS.md`).
 
 Optionally prepare:
 
@@ -79,6 +82,17 @@ Spec files are markdown, instantiated from the `.md.template` files in the `temp
   (`reference/deep-review-policy.md`) — visible before implementation
   starts, so nobody is surprised at review time.
 
+## Acceptance-test rules
+
+Approval locks these tests together with the spec, so write them as the proof that the work is right, before the work exists.
+
+- Every requirement gets at least one test in `acceptance-tests.md`, and every test names at least one requirement ID. If a requirement can't be tested yet, record the deferral and its reason there.
+- Write each test that can be automated as real test code while drafting, under the acceptance-test root, and list its file in § Executable tests.
+- Prefer tests that are hard to pass by accident: end-to-end through the public interface, properties that hold for many inputs, and old-versus-new comparisons for behavior that must not change. Don't mock the behavior under test.
+- Run them once with `scripts/run-acceptance.sh <path>` and write next to each path which tests fail today and why. A new-behavior test must fail because the behavior is missing, not because of a typo, an import or the setup. One that already passes proves nothing: fix it, or say that it guards existing behavior.
+- Don't add stubs or production code to make a test load. "Fails: the module does not exist" is a valid reason.
+- If a test can't run yet (no toolchain, no command), say so next to its path. Never report a run that didn't happen.
+
 ## Task rules
 
 - Every task in `tasks.md` is an ordered-list item with a status marker and a `T<n>` label: `1. [ ] T1: Title — detail` (see the `tasks.md` template).
@@ -93,7 +107,7 @@ Spec files are markdown, instantiated from the `.md.template` files in the `temp
 
 When the spec is complete:
 
-1. Ensure all three files exist.
+1. Ensure all four files exist, and that § Executable tests lists every test file with today's result, or says `None.`.
 2. Update task status to `spec_ready` if allowed.
 3. Render the spec and point the developer at `specs/<feature-slug>/spec.html`: they can review each item there and save a feedback file, or answer in chat.
 4. End with the approval line from `task-state-machine.md` § Approval and stop. Never write `approval.json` or run the approve script.

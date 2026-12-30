@@ -33,11 +33,14 @@ For a `pending` task, create:
 specs/<feature-slug>/requirements.md
 specs/<feature-slug>/design.md
 specs/<feature-slug>/tasks.md
+specs/<feature-slug>/acceptance-tests.md
 ```
 
 Use `spec-format.md` (markdown is the source of truth; do not hand-write spec HTML). Respect its conciseness budgets: reference other spec files by ID, never restate their content, delete optional sections that do not apply.
 
-Recommended order: requirements, design, tasks.
+Recommended order: requirements, acceptance tests, design, tasks.
+
+Write the executable acceptance tests now, not during implementation. Put them under the acceptance-test root, run them, and record in `acceptance-tests.md` § Executable tests which fail today and why (rules: the `spec-author` agent, § Acceptance-test rules).
 
 ## 4. Stop for approval
 
@@ -67,7 +70,7 @@ Only after `specs/<feature-slug>/approval.json` holds an approval record (`task-
 1. Set status to `in_progress`.
 2. Read `tasks.md`.
 3. Execute tasks sequentially.
-4. Add/update tests.
+4. Add/update unit and integration tests. Make the approved acceptance tests pass without editing them; if one is wrong, stop and go back to `spec_draft`.
 5. Run configured validation.
 6. Mark completed tasks in `tasks.md` (change the item's status marker to `[x]`; `[>]` in progress, `[!]` blocked).
 7. Set status to `review`.
@@ -77,7 +80,7 @@ Only after `specs/<feature-slug>/approval.json` holds an approval record (`task-
 The reviewer validates:
 
 - requirements implemented;
-- tests cover requirements;
+- tests cover requirements, and the approved acceptance tests pass unchanged;
 - design followed;
 - conventions respected;
 - validation commands pass;

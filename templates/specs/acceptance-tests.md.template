@@ -9,7 +9,7 @@ created: {{CREATED_DATE}}
 
 ## Summary
 
-<!-- Observable behavior that must hold for acceptance; every requirement gets ≥ 1 test. Never invent behavior — unresolved behavior goes to open-questions.md. -->
+<!-- Observable behavior that must hold for acceptance; every requirement gets ≥ 1 test, or a deferral with its reason; every test names ≥ 1 requirement ID. Never invent behavior — unresolved behavior goes to open-questions.md. -->
 
 - Style: `{{TESTING_STYLE}}` · Command: `{{TEST_COMMAND}}`
 
@@ -28,9 +28,9 @@ created: {{CREATED_DATE}}
 
 ## Executable tests
 
-<!-- One line per file or directory (`dir/`) holding this task's executable acceptance tests: - `path`. They are approved and hashed with the spec, so they can't change after approval without a new one. "None." only when no test can be automated. -->
+<!-- One line per file or directory (`dir/`) holding this task's executable acceptance tests: - `path`. They are approved and hashed with the spec, so they can't change after approval without a new one. Run them now and say which fail today and why (new behavior must fail because it is missing). "None." only when no test can be automated. -->
 
-- `{{ACCEPTANCE_TEST_PATH}}`
+- `{{ACCEPTANCE_TEST_PATH}}` — {{WHICH_FAIL_TODAY_AND_WHY}}
 
 ## Manual checks
 

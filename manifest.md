@@ -71,6 +71,7 @@
 - `scripts/protected-paths.txt.template`
 - `scripts/render-spec.ps1`
 - `scripts/render-spec.sh`
+- `scripts/run-acceptance.sh.template`
 - `scripts/run-lint.sh.template`
 - `scripts/run-tests.sh.template`
 - `scripts/sdd-bar.sh`

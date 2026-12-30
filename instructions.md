@@ -188,6 +188,7 @@ After the developer answers, create or update the following in the target reposi
     ├── init.sh
     ├── run-tests.sh
     ├── run-lint.sh
+    ├── run-acceptance.sh            # executable acceptance tests, by path
     ├── render-spec.sh               # spec renderer (POSIX sh, no runtime needed)
     ├── render-spec.ps1              # same renderer for Windows PowerShell
     ├── validate-sdd-structure.sh
@@ -388,11 +389,15 @@ If the `decision-log` pack was selected, the additional decision files are creat
 
 ### Test and lint scripts
 
-Generate `scripts/run-tests.sh` and `scripts/run-lint.sh` from `scripts/run-tests.sh.template` and `scripts/run-lint.sh.template`, filling `{{TEST_COMMAND}}` / `{{LINT_COMMAND}}` from the §7 command answers.
+Generate `scripts/run-tests.sh`, `scripts/run-lint.sh` and `scripts/run-acceptance.sh` from their `.template` files in the kit's `scripts/`, filling `{{TEST_COMMAND}}` / `{{LINT_COMMAND}}` / `{{ACCEPTANCE_COMMAND}}` from the §7 command answers.
+
+- `{{ACCEPTANCE_COMMAND}}` must accept test paths as trailing arguments. If the tool can't, wrap it in a small script that does.
+- `{{TEST_COMMAND}}` must leave the acceptance-test root out (an ignore flag or the tool's config). Otherwise the tests of a spec waiting for approval, which are expected to fail, break CI for everyone.
+- Write the acceptance-test root, its command and the kinds of test into the commands section of the project's `AGENTS.md`.
 
 - These scripts carry no-op guards: they exit 0 cleanly when the command is empty, a `TODO: ...` string, or an unreplaced placeholder, and when the named toolchain binary is not on `PATH`. This keeps them safe to wire into hooks before the toolchain or sources exist.
 - On a greenfield/plan-only repo, leave the command empty or as `TODO: ask the developer` rather than inventing one — the guard handles it (see "Greenfield and plan-only repositories"). Never invent a command.
-- Because the no-op state relies on these placeholders, an unresolved `{{TEST_COMMAND}}`/`{{LINT_COMMAND}}` left in these two scripts is acceptable and is not a Phase 5 placeholder failure.
+- Because the no-op state relies on these placeholders, an unresolved `{{TEST_COMMAND}}`/`{{LINT_COMMAND}}`/`{{ACCEPTANCE_COMMAND}}` left in these scripts is acceptable and is not a Phase 5 placeholder failure.
 
 ### Hooks
 
@@ -477,7 +482,7 @@ After writing files:
 1. Run `scripts/validate-sdd-structure.sh` if safe (or `scripts/validate-sdd-structure.ps1` on Windows-primary teams without bash/`jq`), with `SDD_HARNESS_DIR` set to the primary harness directory when it is not `.claude`.
 2. Run `scripts/init.sh` if safe.
 3. Run the configured test command if the developer approved running tests.
-4. Verify all generated files have no unresolved placeholders (Markdown and HTML). Exceptions: (a) per-instance template files (`*.template` under any `templates/` directory) keep their `{{PLACEHOLDER}}` tokens by design — this covers the spec templates under `<harness-dir>/skills/sdd-workflow/templates/` and the git templates under `<harness-dir>/skills/git-discipline/templates/` (`validate-sdd-structure.sh` applies the same exemption); (b) `scripts/run-tests.sh`/`run-lint.sh` may keep an unresolved `{{TEST_COMMAND}}`/`{{LINT_COMMAND}}` on a greenfield repo where the command is intentionally unknown — the no-op guard treats that as "skip cleanly" (see "Test and lint scripts").
+4. Verify all generated files have no unresolved placeholders (Markdown and HTML). Exceptions: (a) per-instance template files (`*.template` under any `templates/` directory) keep their `{{PLACEHOLDER}}` tokens by design — this covers the spec templates under `<harness-dir>/skills/sdd-workflow/templates/` and the git templates under `<harness-dir>/skills/git-discipline/templates/` (`validate-sdd-structure.sh` applies the same exemption); (b) `scripts/run-tests.sh`/`run-lint.sh`/`run-acceptance.sh` may keep an unresolved `{{TEST_COMMAND}}`/`{{LINT_COMMAND}}`/`{{ACCEPTANCE_COMMAND}}` on a greenfield repo where the command is intentionally unknown — the no-op guard treats that as "skip cleanly" (see "Test and lint scripts").
 5. Verify the project `AGENTS.md` points to `<harness-dir>/skills/sdd-workflow/SKILL.md`, names the harness's skill invocation, and — when Claude Code is one of the harnesses — that `CLAUDE.md` is the import stub whose first line is `@AGENTS.md`.
 6. Verify that task statuses in `tasks.json` match the configured state machine.
 7. Verify the project map exists at the configured location and is linked from `AGENTS.md`, or that a TODO records that generation was deferred.

@@ -323,7 +323,7 @@ A question is non-blocking if it only affects polish, naming, copy, or a reversi
 
 Generate test scenarios that validate the requirements.
 
-These are not necessarily final test code.
+Then write the ones that can be automated as executable tests, run them, and list them in § Executable tests with today's result (rules: the `spec-author` agent, § Acceptance-test rules).
 
 Each card states (see `acceptance-tests.md.template`):
 
@@ -332,7 +332,7 @@ Each card states (see `acceptance-tests.md.template`):
 - When (action);
 - Then (expected result, including what must not happen).
 
-Acceptance tests should help the developer approve the spec and help the implementer write real tests.
+The developer approves these tests with the spec, and the implementer has to make them pass without editing them.
 
 ---
 

@@ -27,6 +27,9 @@ Work since the last release (v4.0.0 on branch `v4`). This is not a release yet: 
 - `Unit: <task id>` commit trailer: the line `check.sh` reads to find a change's approved scope. It replaces `Task: <id> (<slug>)` in the commit template and is a fixed rule in the `AGENTS.md` template, so projects without the `git-discipline` pack get it too. The default branch name is `<kind>/<task-id>-<slug>`, the fallback when no commit has the line.
 - Optional CI check. `templates/ci/github/sdd-check.yml.template` and `templates/ci/gitlab/.gitlab-ci.yml.template` run `scripts/check.sh all` on every pull or merge request, with no skip condition and no deploy secrets; other hosts are adapted from them. `templates/ci/branch-protection.md` is the checklist the installer prints for a human to apply, with variants for working alone and for GitLab Free. New questions in `questions.md` §11.
 - `run-tests.sh` and `run-lint.sh` fail in CI when their tool is not installed, instead of skipping with exit 0. Local runs still skip.
+- Executable acceptance tests. The spec author writes them with the spec, under the project's acceptance-test root, runs them, and records in `acceptance-tests.md` § Executable tests which fail today and why. The implementer makes them pass and never edits them. `acceptance-tests.md` is now listed as a required spec file everywhere, because `approve.sh` already refused a spec without it.
+- New `scripts/run-acceptance.sh.template`. `check.sh all` passes it the test paths of tasks in progress, in review or done; the tests of a spec waiting for approval are expected to fail and don't run. The project's normal test command must leave the acceptance-test root out.
+- `block-implementation-before-approval.sh` lets the agent write under the `[review-only]` paths of `scripts/protected-paths.txt` before approval.
 
 ### Migration
 

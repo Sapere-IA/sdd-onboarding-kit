@@ -81,6 +81,7 @@ After the onboarding is complete, the target repository should contain a project
     ├── init.sh
     ├── run-tests.sh
     ├── run-lint.sh
+    ├── run-acceptance.sh          (executable acceptance tests, by path)
     ├── render-spec.sh             (spec renderer, POSIX sh — no runtime needed)
     ├── render-spec.ps1            (same renderer for Windows PowerShell)
     └── validate-sdd-structure.sh

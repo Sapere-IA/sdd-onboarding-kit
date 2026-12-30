@@ -41,6 +41,8 @@ Use these project commands:
 {{FORMAT_COMMAND}}
 ```
 
+Executable acceptance tests live under `{{ACCEPTANCE_TEST_ROOT}}` and run with `scripts/run-acceptance.sh <path>`. They are written with the spec and never edited after approval, because the approval covers them.
+
 If any command is unknown, ask the developer before inventing one.
 
 ## SDD policy

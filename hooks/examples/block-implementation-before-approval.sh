@@ -8,7 +8,9 @@ set -euo pipefail
 # human_approved or in_progress in tasks.json has such a record; they are
 # blocked when SDD tasks are waiting for approval, or claim approval without a
 # record. Edits to spec files (specs/, tasks.json, history.md, etc.) are always
-# allowed. Whether the record still matches the spec, and the scope, are
+# allowed, and so are the paths tagged [review-only] in
+# scripts/protected-paths.txt: the executable acceptance tests, which are
+# written before approval and locked by its hash. Whether the record still matches the spec, and the scope, are
 # checked by scripts/check.sh (Stop hook and CI).
 #
 # Harness-neutral: works from the hook payload of Claude Code, Codex, Cursor
@@ -105,6 +107,17 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 0
 fi
 
+# Executable acceptance tests are drafted with the spec, before approval.
+BAR_LIB="$sdd_project_dir/scripts/sdd-bar.sh"
+PROTECTED_LIST="$sdd_project_dir/scripts/protected-paths.txt"
+REL_PATH="${FILE_PATH#"$sdd_project_dir"/}"
+if [[ -f "$BAR_LIB" && -f "$PROTECTED_LIST" && "$REL_PATH" != /* && "/$REL_PATH/" != */../* ]]; then
+  # shellcheck source=/dev/null
+  . "$BAR_LIB"
+  REVIEW_ONLY=$(sdd_protected "$PROTECTED_LIST" 2>/dev/null | awk -F'\t' '$2 == "review-only" { print $1 }' || true)
+  if sdd_path_in "$REL_PATH" "$REVIEW_ONLY"; then exit 0; fi
+fi
+
 # Spec folders of active tasks (human_approved / in_progress).
 ACTIVE_DIRS=$(jq -r '.tasks[]? | select(.sdd != false and (.status == "human_approved" or .status == "in_progress"))
   | (.spec_path // ("specs/" + (.slug // ""))) | sub("/+$"; "")' "$TASKS_FILE" 2>/dev/null | tr -d '\r' || true)
@@ -118,7 +131,7 @@ done <<< "$ACTIVE_DIRS"
 WAITING=$(jq '[.tasks[]? | select(.sdd != false and (.status == "pending" or .status == "spec_draft" or .status == "spec_ready"))] | length' "$TASKS_FILE")
 
 if [[ -n "$ACTIVE_DIRS" || "$WAITING" -gt 0 ]]; then
-  sdd_block "Blocked by SDD policy: no SDD task has an approval record (specs/<slug>/approval.json), so implementation can't start. File attempted: ${FILE_PATH:-unknown}. Only spec files (specs/, tasks.json, history.md, the harness directory) may change until the developer approves. Stop and end with: To approve: type \`approve <slug>\` in the chat (where the approval hook is installed), or run \`scripts/approve.sh <slug>\` in a terminal."
+  sdd_block "Blocked by SDD policy: no SDD task has an approval record (specs/<slug>/approval.json), so implementation can't start. File attempted: ${FILE_PATH:-unknown}. Only spec files (specs/, tasks.json, history.md, the harness directory) and executable acceptance tests may change until the developer approves. Stop and end with: To approve: type \`approve <slug>\` in the chat (where the approval hook is installed), or run \`scripts/approve.sh <slug>\` in a terminal."
 fi
 
 exit 0

@@ -20,6 +20,10 @@
 #                     run-acceptance.sh. Runs project code: CI and cloud
 #                     sessions always; locally only when the developer opted in.
 #
+#                     run-acceptance.sh gets the § Executable tests paths of
+#                     the tasks in progress, in review or done. Tests of tasks
+#                     waiting for approval are expected to fail and don't run.
+#
 # Which changes, and which tasks they belong to:
 #   - with a base (--base REF, $SDD_BASE_REF, or the PR/MR target in GitHub
 #     Actions / GitLab CI): everything changed since the merge base, including
@@ -209,10 +213,12 @@ fi
 UNITS=$(printf '%s' "$UNITS" | sed '/^$/d' | LC_ALL=C sort -u)
 
 # Paths that are never work: specs, state, history, decisions, instruction files, test paths.
-TEST_PATHS=""
-while IFS=$'\t' read -r _ slug _ dir; do
+TEST_PATHS="" ACC_PATHS=""
+while IFS=$'\t' read -r _ slug status dir; do
   [ -n "$slug" ] && [ -f "$dir/acceptance-tests.md" ] || continue
-  TEST_PATHS="$TEST_PATHS$(sdd_test_paths "$dir/acceptance-tests.md" | grep -v '^!BAD ' || true)"$'\n'
+  paths=$(sdd_test_paths "$dir/acceptance-tests.md" | grep -v '^!BAD ' || true)
+  TEST_PATHS="$TEST_PATHS$paths"$'\n'
+  case "$status" in in_progress|review|done) ACC_PATHS="$ACC_PATHS$paths"$'\n' ;; esac
 done <<EOF
 $TASKS
 EOF
@@ -346,8 +352,20 @@ if [ "$mode" = "all" ]; then
     for step in run-lint run-tests run-build run-acceptance; do
       [ -f "scripts/$step.sh" ] || continue
       ran=true
+      args=()
+      if [ "$step" = "run-acceptance" ]; then
+        while IFS= read -r p; do
+          if [ -n "$p" ] && [ -e "$p" ]; then args+=("$p"); fi
+        done <<EOF
+$(printf '%s' "$ACC_PATHS" | LC_ALL=C sort -u)
+EOF
+        if [ "${#args[@]}" -eq 0 ]; then
+          note "scripts/run-acceptance.sh not run: no task in progress, in review or done lists executable tests."
+          continue
+        fi
+      fi
       echo "== scripts/$step.sh"
-      bash "scripts/$step.sh"
+      bash "scripts/$step.sh" ${args[@]+"${args[@]}"}
       rc=$?
       [ "$rc" -eq 0 ] || fix "scripts/$step.sh failed (exit $rc); see its output above."
     done

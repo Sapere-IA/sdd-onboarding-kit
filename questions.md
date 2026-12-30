@@ -130,6 +130,9 @@ Questions:
 6. Should tests be written before implementation, during implementation, or after implementation?
 7. Should reviewer reject code if no tests were added?
 8. Should a task ever be marked `done` with failing tests?
+9. Where do executable acceptance tests live? (Default: `tests/acceptance/`, or the project's end-to-end folder.) The agent writes them with the spec, before approval, and approval locks them. They need their own folder: it goes into `scripts/protected-paths.txt` as `[review-only]`.
+10. Which kinds fit this project: end-to-end, property-based, old-versus-new comparison, API-level? With which tool?
+11. What command runs acceptance tests when given file or folder paths? The command in 1 must leave that folder out, because the tests of a spec waiting for approval are expected to fail.
 
 ## 8. Git policy
 
