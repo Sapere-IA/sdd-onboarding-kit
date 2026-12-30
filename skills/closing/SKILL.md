@@ -82,7 +82,7 @@ Closing checklist
 A fresh session can resume from: <file and section>
 ```
 
-Explain every ✗ in one line.
+Explain every ✗ in one line. If the `failure-learning` skill is installed and `decisions/failure-learnings.md` has no `Last pass:` line, or one older than 4 weeks, add one line suggesting its periodic pass; don't run it from here.
 
 ### 7. Commit
 

@@ -484,7 +484,7 @@ tasks.json · specs/&lt;feature-slug&gt;/ · history.md · decisions/</code></pr
       <tr><td><code>git-discipline</code></td><td>Branch, commit, PR text tied to tasks (§29)</td><td>All mutations gated</td></tr>
       <tr><td><code>decision-log</code></td><td>Durable decisions (§23)</td><td>Propose-only</td></tr>
       <tr><td><code>documentation-update</code></td><td>The documenter's procedure as a skill (§22)</td><td>Only after review</td></tr>
-      <tr><td><code>failure-learning</code></td><td>Lessons from real mistakes (§21)</td><td>No memory write without approval</td></tr>
+      <tr><td><code>failure-learning</code></td><td>Lessons from real mistakes, checks from repeated ones (§21)</td><td>No memory write without approval</td></tr>
       <tr><td><code>ui-qa</code></td><td>Verify UI against acceptance criteria (§24)</td><td>No stored credentials</td></tr>
       <tr><td><code>spec-from-screenshot</code></td><td>Images → spec material (§28)</td><td>Evidence, not requirements</td></tr>
       <tr><td><code>goblin-mode</code></td><td>One task unattended on a developer-written <code>pre-authorized</code> record: review, docs, done, branch + PR (§26)</td><td>Recorded autonomy exception; never merge, never protected branches</td></tr>
@@ -553,6 +553,7 @@ Do you want me to add this to memory?
 1. Yes, global memory.   2. Yes, project memory only.
 3. No, keep it only in the review/history.   4. Revise the wording first.</code></pre>
   <p>Option 2 is the default; no answer means nothing is written. Entries follow <code>templates/memory/failure-learning-entry.md</code> (trigger, what went wrong, root cause, rule, where to apply and not, source). A good entry is specific and scoped (“service tests use <code>test/fakes/</code>, never DB mocks”); “be more careful with tests” is rejected. An optional advisory hook nudges after repeated failures and never writes.</p>
+  <p><strong>Periodic pass.</strong> Every few weeks, the skill groups repeated review findings and reverts by root cause and proposes at most 5 checks, using the first that works: a test, a lint rule, a record-check rule (a protected or high-risk path), or one line in the review checklist. The developer picks which to add, and adds the lines in protected files. <code>closing</code> suggests the pass when the last one is over 4 weeks old.</p>
 </section>
 
 <section id="documentation-phase">

@@ -6,6 +6,8 @@ The reviewer must validate the implementation against the approved spec.
 
 **Worst failure in this project:** {{WORST_FAILURE}} Look for it first. A finding that could cause it is always blocking.
 
+**Also look for** (mistakes that came back and no test, lint rule or record check can catch; at most 5 lines): none yet.
+
 - **Evidence.** Every claim about behavior, in a finding or a verdict, cites `file:line` or a command and its output. Without evidence it is a question, not a finding.
 - **Patterns.** When the same problem appears in several places, write one finding, say it is a pattern, and list the places.
 - **Skip** the contents of lockfiles and generated code, and anything a configured check already reports (formatting, lint, types). Run those checks and record the result instead of repeating them by hand. An unexpected change to a lockfile is still a scope question (§ 3).
