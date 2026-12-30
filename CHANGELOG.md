@@ -51,6 +51,11 @@ Work since the last release (v4.0.0 on branch `v4`). This is not a release yet: 
   - More deny rules against nested headless runs: options before the flag (`claude * -p*`, `codex * exec*`) and Cursor's `grok` command.
   - The installer stops when it finds the RDD kit (`experiments/registry.json`): one kit per project.
 
+- The installer now installs `scripts/approve.sh`, `scripts/check.sh` and `scripts/sdd-bar.sh` in every project, and wires `on-stop.sh` when the developer enables it (recommended). The validators and `init.sh` require the scripts, `run-acceptance.sh` and `protected-paths.txt`. The deny rules are written after every file except the manifest, which records their hash.
+- New `scripts/smoke-test.sh`, run from the kit at the end of an installation (`instructions.md` Phase 5) and not installed. In a temp copy of the project, with a made-up task, it proves that unapproved work, edits outside the scope, a spec changed after approval and a broken test are caught by the check and the installed hooks, and that the approval hook refuses unknown tasks, wrong codes and changed specs.
+- The `Read` deny rules on Claude Code's session transcripts are tested live: they stop the Read tool from opening one.
+- The installer adds `specs/.gitkeep`: git doesn't store an empty folder, so the check failed in CI on a new project's first pull request.
+
 ### Migration
 
 None.

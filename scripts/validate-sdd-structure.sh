@@ -73,6 +73,7 @@ check_file "$SKILLS_DIR/sdd-workflow/templates/requirements.md.template"
 check_file "$SKILLS_DIR/sdd-workflow/templates/design.md.template"
 check_file "$SKILLS_DIR/sdd-workflow/templates/tasks.md.template"
 check_file "$SKILLS_DIR/sdd-workflow/templates/review.md.template"
+check_file "$SKILLS_DIR/sdd-workflow/templates/acceptance-tests.md.template"
 check_file "$SKILLS_DIR/bro/SKILL.md"
 check_file "$SKILLS_DIR/closing/SKILL.md"
 check_dir "specs"
@@ -81,6 +82,13 @@ check_file "history.md"
 check_dir "scripts"
 check_file "scripts/run-tests.sh"
 check_file "scripts/run-lint.sh"
+check_file "scripts/run-acceptance.sh"
+
+# Approval and checks.
+check_file "scripts/approve.sh"
+check_file "scripts/check.sh"
+check_file "scripts/sdd-bar.sh"
+check_file "scripts/protected-paths.txt"
 
 # Spec renderer (POSIX sh; the PowerShell port is optional for this check).
 check_file "scripts/render-spec.sh"

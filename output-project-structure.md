@@ -58,6 +58,7 @@ After the onboarding is complete, the target repository should contain a project
 │   └── sdd-kit-manifest.json
 ├── <MCP config, if configured>        # .mcp.json / .codex/config.toml / .cursor/mcp.json / opencode.json / .agents/mcp_config.json
 ├── specs/
+│   ├── .gitkeep                   (keeps the folder in a fresh clone before the first spec)
 │   └── <feature-slug>/
 │       ├── requirements.md
 │       ├── design.md
@@ -65,6 +66,7 @@ After the onboarding is complete, the target repository should contain a project
 │       ├── assumptions.md
 │       ├── open-questions.md
 │       ├── acceptance-tests.md
+│       ├── approval.json              (approval records, written only by scripts/approve.sh or the approval hook)
 │       ├── review.md
 │       ├── spec.html                  (rendered review page — gitignored artifact)
 │       └── feedback.md                (saved from spec.html for the agent to apply — gitignored, deleted once applied)
@@ -78,6 +80,9 @@ After the onboarding is complete, the target repository should contain a project
 ├── .github/workflows/sdd-check.yml (CI check, only when chosen; on GitLab, a job in .gitlab-ci.yml)
 ├── .github/CODEOWNERS             (generated from scripts/protected-paths.txt; path per code host, only when one was chosen)
 └── scripts/
+    ├── approve.sh                 (the developer records an approval; agents never run it)
+    ├── check.sh                   (record and scope check, plus the project's checks; used by the Stop hook and CI)
+    ├── sdd-bar.sh                 (hashing and scope rules shared by approve.sh and check.sh)
     ├── protected-paths.txt        (files that decide what passes; deny rules and CODEOWNERS are generated from it)
     ├── init.sh
     ├── run-tests.sh
@@ -113,7 +118,7 @@ The onboarding is complete when:
 5. There is a task storage mechanism.
 6. There is a spec storage mechanism.
 7. `decisions/answers.md` records the developer's onboarding answers, including the harness section (§0).
-8. There is a validation command or documented TODO.
+8. `scripts/approve.sh`, `scripts/check.sh` and `scripts/sdd-bar.sh` are installed verbatim, `scripts/check.sh record` exits 0 (or 3 only for steps the developer declined), and the kit's `scripts/smoke-test.sh` reports no `FAIL`.
 9. Hooks are either explicitly enabled (with wiring in the harness's format) or explicitly left disabled, or recorded as unavailable in the harness.
 10. MCPs are either explicitly configured (in the harness's config file) or explicitly left unconfigured.
 11. No generated file contains unresolved placeholders without a TODO explaining why (the `.md.template` files and `spec-shell.html.template` under `<harness-dir>/skills/sdd-workflow/templates/` are exempt — their placeholders are instantiated per feature / by the renderer).

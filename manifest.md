@@ -75,6 +75,7 @@
 - `scripts/run-lint.sh.template`
 - `scripts/run-tests.sh.template`
 - `scripts/sdd-bar.sh`
+- `scripts/smoke-test.sh`
 - `scripts/update-manifest.sh`
 - `scripts/validate-sdd-structure.ps1`
 - `scripts/validate-sdd-structure.sh`

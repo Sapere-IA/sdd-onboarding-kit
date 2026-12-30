@@ -196,6 +196,7 @@ After the developer answers, create or update the following in the target reposi
 │   └── sdd-kit-manifest.json
 ├── <MCP config file, if MCPs are configured — .mcp.json / .cursor/mcp.json / opencode.json / .agents/mcp_config.json / .codex/config.toml>
 ├── specs/
+│   └── .gitkeep                     # git doesn't store empty folders, and the check needs specs/ in a fresh clone
 ├── decisions/
 │   ├── answers.md
 │   └── <decision-log files, if the decision-log pack is selected>
@@ -204,6 +205,9 @@ After the developer answers, create or update the following in the target reposi
 ├── <CI check, if chosen — .github/workflows/sdd-check.yml or a job in .gitlab-ci.yml>
 ├── <CODEOWNERS, if the developer chose a code host — .github/CODEOWNERS, CODEOWNERS or .gitlab/CODEOWNERS>
 └── scripts/
+    ├── approve.sh                   # the developer records an approval; agents never run it
+    ├── check.sh                     # is the record consistent, and does the project pass? Used by the Stop hook and CI
+    ├── sdd-bar.sh                   # hashing and scope rules shared by the two above
     ├── protected-paths.txt          # the files that decide what passes; deny rules and CODEOWNERS come from it
     ├── init.sh
     ├── run-tests.sh
@@ -394,13 +398,27 @@ The onboarding-time reading material (`reference/sdd-theory.md`, `harness-engine
 The kit is versioned (`VERSION`, `CHANGELOG.md`, git tags). Every install gets the self-update skill and an install manifest so the harness can be updated when the kit publishes a new version:
 
 1. Copy `skills/sdd-update/SKILL.md` to `<harness-dir>/skills/sdd-update/SKILL.md`, filling its `{{KIT_REPO_URL}}` placeholder with the kit's git URL (ask the developer if unknown; recording a local path instead is acceptable).
-2. As the **last** generation step (after every other file is written), create `<harness-dir>/sdd-kit-manifest.json` following `templates/sdd-kit-manifest.schema.md`: kit version, install date, the `harness` block (primary harness, its directory, instruction file, additional harness directories), `instruction_audit` with today's date and the model running the onboarding, and one record per installed file with its kit source path, the SHA-256 of the kit source, the installed path, the SHA-256 of the installed copy, and `adapted: true|false` (`false` only for files copied byte-for-byte). This manifest is what lets the `sdd-update` skill distinguish verbatim assets from adapted files, detect local edits, and find every harness directory to refresh.
+2. As the **last** generation step (after every other file is written, the deny rules included, because it records their file's hash), create `<harness-dir>/sdd-kit-manifest.json` following `templates/sdd-kit-manifest.schema.md`: kit version, install date, the `harness` block (primary harness, its directory, instruction file, additional harness directories), `instruction_audit` with today's date and the model running the onboarding, and one record per installed file with its kit source path, the SHA-256 of the kit source, the installed path, the SHA-256 of the installed copy, and `adapted: true|false` (`false` only for files copied byte-for-byte). This manifest is what lets the `sdd-update` skill distinguish verbatim assets from adapted files, detect local edits, and find every harness directory to refresh.
 
 ### Onboarding decisions record
 
 Create `decisions/answers.md` in the target project from `decisions/answers.template.md`, filled with the developer's answers to the onboarding questions. Workflow-level assumptions and onboarding decisions are recorded there.
 
 If the `decision-log` pack was selected, the additional decision files are created alongside it — see "Optional skill packs" above.
+
+### Approval and check scripts (always installed)
+
+Copy these three verbatim to the project's `scripts/`, keeping the executable bit:
+
+```text
+scripts/approve.sh   # run by the developer, or by the approval hook; writes specs/<slug>/approval.json
+scripts/check.sh     # record: the approval record and scope; all: also the project's lint, tests and acceptance tests
+scripts/sdd-bar.sh   # shared by both; not run on its own
+```
+
+- They need bash, git and `jq` (Git Bash or WSL on Windows), and have no PowerShell version, so that hashing has one implementation. If the team can't provide them, tell the developer that approvals can't be recorded or checked, and stop until they decide.
+- The paths are fixed: hooks, CI, deny rules and other scripts call them by name. If the project already has a file with one of these names, ask the developer to rename theirs; don't merge or overwrite it.
+- They are protected paths. Install them before the deny rules ("Protected paths and deny rules" below).
 
 ### Test and lint scripts
 
@@ -434,6 +452,8 @@ For structure validation specifically, a PowerShell port (`scripts/validate-sdd-
 Do not enable tool-running hooks (such as `run-tests-after-edit`) before the toolchain and sources exist. On a greenfield or plan-only repo they fire on every edit with nothing meaningful to run — install them disabled and tell the developer to enable them once there is code and a confirmed command.
 
 If the developer approves hooks, copy the required hook scripts into `scripts/` or `<harness-dir>/hooks/` (unchanged — the adapter block is part of the script), create the harness's wiring from `hooks/settings-snippets.md`, verify event names and payload fields against the installed harness version, and document the enabled hooks in `<harness-dir>/hooks/README.md` (from `templates/.claude/hooks/README.md.template`, filling `{{HARNESS_NAME}}` and `{{HOOK_WIRING_FILE}}`).
+
+**The Stop hook** (`questions.md` §9, item 2): copy `hooks/examples/on-stop.sh` to `<harness-dir>/hooks/` and wire it to the harness's stop event (`hooks/settings-snippets.md`, "Check before stopping"). Only Claude Code's stop event is verified. In another harness, verify the event first, or leave the hook out and record that only CI runs the check. Set `SDD_CHECK_ALL=1` only if the developer asked for lint and tests at local Stop.
 
 **Approval by word** (`questions.md` §9, item 8) is the one mutating hook. If the developer enables it, do all of the following for each harness that supports it (Claude Code, Codex, Cursor):
 
@@ -487,7 +507,7 @@ Then generate, from that list:
 1. **CODEOWNERS**, when the developer chose a code host (`questions.md` §11). Use `templates/github/CODEOWNERS.template`: one line per entry, the pattern unchanged, followed by the owners. In an existing file, add these lines after the project's own rules, because the last matching line wins; `check.sh record` reports a later line that changes the owners of a protected path. Fill the high-risk block with the paths from `questions.md` §11.10, in the same pattern format, and keep both markers. If the developer named high-risk paths but has no code host, write a root `CODEOWNERS` anyway: `check.sh` reads the block from it.
 2. **Deny rules for every installed harness**, as in the table: one path rule per entry without `[review-only]`, plus the fixed rules (discard, merge, publish/deploy, approve, local settings, secret reads). When the approval hook is installed in any harness, also add the nested-headless rules for each harness that has it, to every installed harness. For Claude Code, start from `templates/.claude/settings.json.template`, whose `deny` list holds the defaults. Write a "verify" cell only after checking it against the installed version. Otherwise record "deny rules: not available in `<harness>`".
 
-**Write the deny rules last, in one edit per harness file, after every other file of the installation.** They take effect at once and would block the rest of the installation: the hook scripts, the settings file, and `scripts/check.sh` itself. Ask the developer first (`questions.md` §11.5). If they decline, record it in `decisions/answers.md`. `check.sh record` then reports the missing rules as blocked on a human until someone adds them.
+**Write the deny rules last, in one edit per harness file, after every other file of the installation except the manifest.** They take effect at once and would block the rest of the installation: the hook scripts, the settings file, and `scripts/check.sh` itself. Ask the developer first (`questions.md` §11.5). If they decline, record it in `decisions/answers.md`. `check.sh record` then reports the missing rules as blocked on a human until someone adds them.
 
 Phase 5 confirms the result: `scripts/check.sh record` must report no protected-paths drift.
 
@@ -519,13 +539,14 @@ After writing files:
 10. Verify the renderer works: run `sh scripts/render-spec.sh` against a template-instantiated sample spec folder (or the first real spec) and confirm `specs/<feature-slug>/spec.html` is produced without errors (Windows without `sh`: `scripts/render-spec.ps1`); confirm the `.gitignore` entries for rendered HTML and `specs/**/feedback.md` exist (unless the developer chose to commit rendered HTML).
 11. Verify `<harness-dir>/sdd-kit-manifest.json` exists, parses as JSON, records the kit version and the `harness` block, and covers the installed files (including copies in additional harness directories); verify `<harness-dir>/skills/sdd-update/SKILL.md` exists with no unresolved placeholders, and that `<harness-dir>/skills/bro/SKILL.md` and `<harness-dir>/skills/closing/SKILL.md` exist.
 12. Run `scripts/check.sh record` and confirm it reports nothing about `scripts/protected-paths.txt`, deny rules or CODEOWNERS. A declined deny-rule step shows up here as blocked on a human; that is expected and recorded.
-13. If the approval-by-word hook is enabled, prove it with a throwaway task in the target repository (a spec folder made from the templates, removed afterwards). The developer types the phrases; never pipe a payload into the hook yourself, because you would see the code:
+13. Prove that the enforcement works: run `bash <kit>/scripts/smoke-test.sh <project>` and show the developer its output. It copies the project to a temp folder, adds a made-up task there, and checks the exit codes of `check.sh`, the approval gate, `on-stop.sh` and the approval hook. It never changes the project and never prints an approval code. A `FAIL` line means a rule isn't enforced: fix the cause before finishing. A `skip` line names a hook that isn't installed: confirm that the developer declined it. The script calls the hooks directly, so it doesn't prove that the harness runs them. For the approval hook, step 14 does.
+14. If the approval-by-word hook is enabled, prove it in a live session with a throwaway task in the target repository (a spec folder made from the templates, removed afterwards). The developer types the phrases; never pipe a payload into the hook yourself, because you would see the code:
     - `approve <slug>` blocks the message and shows a code;
     - `approve <slug> <code>` writes a record that `scripts/check.sh record` accepts;
     - an unknown slug, a wrong code, and a code reused after a spec edit are each blocked and write nothing.
 
     Then search the harness's transcript and prompt-history files for the code. Claude Code always saves it in the session transcript, so always add its `Read` rules (`reference/harness-primitives.md` § Protected paths and deny rules). For any other harness, if the code is there, add `Read` deny rules on those **files** (the session transcripts, the prompt-history file), never on the folder that also holds the harness's project memory, and report what you added. These rules guard against accidents only: a shell command can still read the files.
-14. Run the structure validator with the harness directory set when it is not `.claude`: `SDD_HARNESS_DIR=<harness-dir> scripts/validate-sdd-structure.sh` (the PowerShell port takes the same variable). Verify that no installed file names a harness the project does not use, and that no installed file (other than per-harness tables) assumes one harness's commands.
+15. Run the structure validator with the harness directory set when it is not `.claude`: `SDD_HARNESS_DIR=<harness-dir> scripts/validate-sdd-structure.sh` (the PowerShell port takes the same variable). Verify that no installed file names a harness the project does not use, and that no installed file (other than per-harness tables) assumes one harness's commands.
 
 ## Phase 6 — Final onboarding summary
 
@@ -535,6 +556,7 @@ At the end, report:
 - files modified;
 - the harness(es) installed for and their directories;
 - hooks enabled or left disabled;
+- the smoke test's result, with any check that was skipped and what couldn't be checked;
 - MCPs configured or left unconfigured;
 - project-specific commands detected;
 - open TODOs;

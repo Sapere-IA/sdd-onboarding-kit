@@ -169,7 +169,9 @@ Questions:
 - Should hooks fail closed or warn only?
 - Does every development environment have bash and `jq` available (on Windows: Git Bash or WSL)? If not, should hooks fail open (warn and allow) or fail closed (block) when `jq` is missing?
 
-Default for tool-running hooks (2 and 3): leave them disabled until the toolchain and sources exist. On a greenfield or plan-only repo they fire on every edit with nothing meaningful to run. The generated `run-tests.sh`/`run-lint.sh` no-op cleanly in that state, but the better default is to install these hooks disabled and enable them once there is code and a confirmed command.
+Defaults: recommend 1, 2, 6 and 8. The Stop hook (2) is safe from the first day: locally it runs only the kit's own record check.
+
+Default for hooks that run the project's tools (3, and lint and tests at local Stop): leave them disabled until the toolchain and sources exist. On a greenfield or plan-only repo they fire on every edit with nothing meaningful to run. The generated `run-tests.sh`/`run-lint.sh` no-op cleanly in that state, but the better default is to install these hooks disabled and enable them once there is code and a confirmed command.
 
 ## 10. MCPs
 
