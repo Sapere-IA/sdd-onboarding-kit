@@ -425,6 +425,13 @@ SDD state or mark work complete.
 3. Any relaxation beyond read-only monitoring requires a recorded
    entry in `decisions/workflow-decisions.md` — who may approve it?
    (Default: the developer, per workflow.)
+4. Will agents work on SDD tasks in cloud sessions or CI runs? (Default:
+   no.) If yes, the installer writes `<harness-dir>/cloud-instructions.md`
+   to paste into the cloud project. Ask also:
+   - Is there anything they must not touch, besides the protected paths?
+     Why?
+   - What may they do outside the repository without asking? (Default:
+     nothing.)
 
 ## 23. Session recovery
 

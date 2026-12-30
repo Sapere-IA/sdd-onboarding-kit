@@ -224,6 +224,7 @@ Other harnesses, where the docs say something:
 Anything not listed is undocumented: assume it doesn't load, and test it.
 
 Where hooks and deny rules don't load, only instructions guide the agent
-until CI runs. Tell it what done means, what is off limits and why, to stop
+until CI runs. The installer writes them on request
+(`cloud-instructions.md` in the harness directory). They tell it what done means, what is off limits and why, to stop
 and report a block instead of working around it, to ask before anything that
 leaves the repository, and to leave the merge to a human.

@@ -153,7 +153,7 @@ Every mutating git action is permission-gated. The optional `git-discipline` pac
 
 ## Autonomy is opt-in
 
-Autonomous workflows (loops, goals, scheduled routines, background or headless runs) are **controlled execution, not blanket permission**. They are fine for monitoring CI, checking deployment status, and repeated read-only verification — always with explicit stop conditions — but they can never deploy, migrate, merge, push to protected branches, or mark a task `done`: SDD state transitions stay human-gated. The one recorded exception is the opt-in `goblin-mode` pack, scoped to a single explicitly invoked task on a feature branch. See [`reference/autonomy-policy.md`](reference/autonomy-policy.md) and the `Autonomy policy` section in `DOCUMENTATION.html`.
+Autonomous workflows (loops, goals, scheduled routines, background or headless runs) are **controlled execution, not blanket permission**. They are fine for monitoring CI, checking deployment status, and repeated read-only verification — always with explicit stop conditions — but they can never deploy, migrate, merge, push to protected branches, or mark a task `done`: SDD state transitions stay human-gated. The one recorded exception is the opt-in `goblin-mode` pack, scoped to a single explicitly invoked task on a feature branch. For cloud sessions, where hooks and deny rules may not load, onboarding can write instructions to paste into the cloud project. See [`reference/autonomy-policy.md`](reference/autonomy-policy.md) and the `Autonomy policy` section in `DOCUMENTATION.html`.
 
 ## Resumable work
 

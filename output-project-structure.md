@@ -54,6 +54,7 @@ After the onboarding is complete, the target repository should contain a project
 │   ├── hooks/
 │   │   └── README.md
 │   ├── <hook wiring, if enabled>      # settings.json (Claude Code), hooks.json (Codex, Cursor, Antigravity), plugins/ (OpenCode)
+│   ├── cloud-instructions.md          (only when cloud sessions are used; the developer pastes it into the cloud project)
 │   └── sdd-kit-manifest.json
 ├── <MCP config, if configured>        # .mcp.json / .codex/config.toml / .cursor/mcp.json / opencode.json / .agents/mcp_config.json
 ├── specs/

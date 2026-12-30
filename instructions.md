@@ -173,6 +173,7 @@ After the developer answers, create or update the following in the target reposi
 │   ├── hooks/
 │   │   └── README.md
 │   ├── <hook wiring file, if hooks are enabled — settings.json / hooks.json / plugins/, per harness>
+│   ├── <cloud-instructions.md, if questions.md §22 selected cloud sessions>
 │   └── sdd-kit-manifest.json
 ├── <MCP config file, if MCPs are configured — .mcp.json / .cursor/mcp.json / opencode.json / .agents/mcp_config.json / .codex/config.toml>
 ├── specs/
@@ -440,6 +441,19 @@ Only if the developer chose it (`questions.md` §11.8):
 
 Fill the setup placeholder with the steps that install the toolchain of `scripts/run-*.sh`, or delete its line. In CI those scripts fail when the tool is missing; an unset or `TODO` command is still skipped. Never add a skip condition or a deploy secret. Record the host in `decisions/answers.md`, and the file in `scripts/protected-paths.txt` as below.
 
+### Cloud instructions (optional)
+
+Only if the developer uses cloud sessions or CI runs for SDD tasks (`questions.md` §22). Write `<harness-dir>/cloud-instructions.md` from `templates/cloud-instructions.md.template`:
+
+- `{{DEFAULT_BRANCH}}`: the branch pull requests target.
+- `{{CLOUD_OFF_LIMITS}}`: other areas a cloud run must not touch, one bullet each with its reason, or delete the line.
+- `{{CLOUD_ALLOWED_OUTSIDE}}`: what a run may do outside the repository without asking, or delete it.
+- Delete the installer notes at the top.
+
+Then tell the developer where to paste it; you can't do it for them. In Claude Code: Project settings > General > Project instructions (at most 16,000 characters, checked 2026-12-30). A cloud session outside a project has no such field: paste it at the start of the task. For other harnesses, check their docs.
+
+Recommend one repository per session. In Claude Code, the repository's hooks and deny rules load only then, and never in a Project thread. If CI (`questions.md` §11.8) was declined, say that nothing enforces the rules in those sessions (`reference/autonomy-policy.md` § What reaches which session).
+
 ### Protected paths and deny rules
 
 Write `scripts/protected-paths.txt` from `scripts/protected-paths.txt.template`:
@@ -506,6 +520,7 @@ At the end, report:
 - project-specific commands detected;
 - open TODOs;
 - the branch-protection checklist for the project's code host (`templates/ci/branch-protection.md`), printed in full with the default branch filled in, for a human to apply. Never change host settings yourself. Say that until it is applied, nothing blocks a merge;
+- if cloud instructions were written: where to paste them, and that it must be repeated when the file changes;
 - the first command/prompt the developer should use to start an SDD task.
 
 ## Explicit non-goals
