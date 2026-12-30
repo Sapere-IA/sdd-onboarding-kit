@@ -3,7 +3,6 @@ doc: design
 title: Design — Recent notes command
 task_id: TASK-001
 feature_slug: example-feature
-status: spec_draft
 ---
 
 ## Summary
@@ -37,7 +36,7 @@ A new `recent` subcommand reuses the store's `list()`, sorts by `updated_at` des
 | --- | --- | --- |
 | `src/cli.py` | Register `recent` and `--limit` | REQ-001, REQ-002 |
 | `src/commands/recent.py` | New command | REQ-001–REQ-003 |
-| `tests/test_recent.py` | New tests | AT1, AT2, AT-ERR-1 |
+| `tests/test_recent.py` | New unit tests | EDGE-001, EDGE-002 |
 | `src/store.py` | Do not change | `list()` already suffices |
 
 ## Interfaces and data
@@ -59,7 +58,7 @@ None.
 
 ## Test design
 
-Unit tests on `recent()` for AT1, AT2, EDGE-001 and EDGE-002; a parser test for AT-ERR-1.
+The acceptance tests run the command itself (AT1, AT2, AT-ERR-1, AT-EDGE-1). Unit tests on `recent()` cover EDGE-001 and EDGE-002.
 
 ## Documentation targets
 

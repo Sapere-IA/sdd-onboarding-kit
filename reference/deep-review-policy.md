@@ -8,8 +8,10 @@ deep review must produce. Two rules frame everything:
 1. **Deep review supplements the SDD reviewer — it never replaces it.**
    The reviewer agent, the checklist, and `review.md` still run; deep
    review feeds extra findings into them.
-2. **Deep review is recommended, not required**, unless the project
-   records a stricter rule (e.g. in `decisions/workflow-decisions.md`).
+2. **Deep review is recommended, not required**, with two exceptions:
+   a change that touches a high-risk or protected path always gets the
+   adversarial second pass (rung 2, § High-risk paths), and the project
+   may record a stricter rule (e.g. in `decisions/workflow-decisions.md`).
    The kit never assumes paid or limited features are available: every
    escalation step has an included-cost fallback.
 
@@ -35,6 +37,22 @@ Recommend a deep review when the change touches any of:
 These are the same categories the dependency-freshness policy treats as
 high-risk; the spec-author should already mark them in the design, and
 the reviewer confirms the marking.
+
+## High-risk paths
+
+The categories above need judgment, and the agent that wants to finish
+is a poor judge of its own risk. Paths don't: a change is high-risk when
+it touches
+
+- a line in the high-risk block of CODEOWNERS (between
+  `# sdd high-risk: begin` and `# sdd high-risk: end`), or
+- an entry of `scripts/protected-paths.txt`.
+
+"Trivial" or "not high-risk" doesn't count for such a change. It needs
+an approved spec, and its review needs the adversarial second pass
+(rung 2). `scripts/check.sh record` fails when a high-risk path changes
+without a task. A harness without subagents runs the pass inline, after
+the normal review and one lens at a time, and `review.md` says so.
 
 ## Review modes — what exists
 
@@ -71,7 +89,7 @@ rung actually available to the project:
    section, at raised effort, including `/security-review` (or an
    equivalent security-focused pass) when the change is in a
    security-relevant category.
-2. **Recommended:** an adversarial second pass — at least one
+2. **Recommended; required for high-risk paths:** an adversarial second pass — at least one
    independent reviewer subagent per relevant lens (security,
    correctness/edge cases, performance), each trying to refute the
    implementation rather than confirm it.
@@ -115,7 +133,8 @@ of modes produced it.
 - The **reviewer** runs the `High-risk review` checklist section,
   recommends the appropriate rung, and records which rungs ran and
   their findings in `review.md`. A high-risk change reviewed only at
-  rung 1 without a recorded reason is a checklist failure.
+  rung 1 without a recorded reason is a checklist failure. For a
+  high-risk path no reason is enough: rung 2 is required.
 - The **documentation phase** is unchanged: deep-review findings that
   alter behavior, APIs, or operational guidance feed the documentation
   targets like any other review finding.

@@ -19,9 +19,14 @@ if [[ -z "${LINT_COMMAND// }" || "$LINT_COMMAND" == TODO* || "$LINT_COMMAND" == 
   exit 0
 fi
 
-# No-op guard: skip cleanly when the toolchain binary is not on PATH.
+# Missing toolchain: skip cleanly on a developer's machine, fail in CI (hosts
+# set CI=true), where a skipped run would count as a pass.
 LINT_BIN="${LINT_COMMAND%% *}"
 if ! command -v "$LINT_BIN" >/dev/null 2>&1; then
+  if [[ -n "${CI:-}" && "$CI" != "false" ]]; then
+    echo "run-lint: '$LINT_BIN' not found on PATH; install it in the CI job." >&2
+    exit 1
+  fi
   echo "run-lint: '$LINT_BIN' not found on PATH; skipping (exit 0)." >&2
   exit 0
 fi

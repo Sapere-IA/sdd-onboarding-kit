@@ -2,12 +2,16 @@
 
 {{WHY_THE_CHANGE_WAS_NEEDED_AND_WHAT_IT_DOES}}
 
-Task: {{TASK_ID}} ({{SPEC_SLUG}})
+Unit: {{TASK_ID}}
 
 # Notes for the generator (delete before use):
 # - TYPE follows the project's convention (e.g. feat/fix/docs/refactor);
 #   ask if the project has none.
-# - Reference the SDD task/spec when commits are requested (git-discipline
-#   rule 7). If the project tracks issues, add its reference too.
+# - `Unit:` names the SDD task in tasks.json (its id or its slug) and nothing
+#   else on the line: scripts/check.sh reads it to find the approved scope the
+#   change must stay inside. One `Unit:` line per task when a commit covers
+#   several; delete the line when the commit belongs to no SDD task.
+# - Keep `Unit:` in the last paragraph, with any other trailers (issue
+#   reference, Co-Authored-By).
 # - Describe the why, not a file-by-file list — the diff already shows that.
 # - Check the diff for secrets before committing.

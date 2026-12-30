@@ -3,9 +3,7 @@ doc: requirements
 title: Requirements — {{FEATURE_TITLE}}
 task_id: {{TASK_ID}}
 feature_slug: {{FEATURE_SLUG}}
-status: spec_draft
 author: spec-author
-human_approval: pending
 ---
 
 ## Summary

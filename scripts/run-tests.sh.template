@@ -19,9 +19,14 @@ if [[ -z "${TEST_COMMAND// }" || "$TEST_COMMAND" == TODO* || "$TEST_COMMAND" == 
   exit 0
 fi
 
-# No-op guard: skip cleanly when the toolchain binary is not on PATH.
+# Missing toolchain: skip cleanly on a developer's machine, fail in CI (hosts
+# set CI=true), where a skipped run would count as a pass.
 TEST_BIN="${TEST_COMMAND%% *}"
 if ! command -v "$TEST_BIN" >/dev/null 2>&1; then
+  if [[ -n "${CI:-}" && "$CI" != "false" ]]; then
+    echo "run-tests: '$TEST_BIN' not found on PATH; install it in the CI job." >&2
+    exit 1
+  fi
   echo "run-tests: '$TEST_BIN' not found on PATH; skipping (exit 0)." >&2
   exit 0
 fi

@@ -1,35 +1,20 @@
 # {{PROJECT_NAME}} — project instructions for coding agents
 
-This project uses **Spec Driven Development (SDD)** for non-trivial implementation work. These instructions apply to every coding agent working in this repository (Claude Code, Codex, Cursor, OpenCode, Antigravity or another harness).
-
-## Project summary
+These instructions apply to every coding agent working in this repository (Claude Code, Codex, Cursor, OpenCode, Antigravity or another harness).
 
 {{PROJECT_SUMMARY}}
 
-## Project map
-
-Repository structure, entrypoints, commands, important docs, and protected
-areas are described in the project map:
-
-```text
-{{PROJECT_MAP_PATH}}
-```
-
-Read it when you need orientation; do not duplicate its directory tree into
-this file. Update it when the structure changes significantly (new
-top-level directories, moved entrypoints, changed commands, new protected
-areas).
-
 ## Commands
-
-Use these project commands:
 
 ```bash
 # Install or validate environment
 {{INIT_COMMAND}}
 
-# Run all tests
+# Run all tests (acceptance tests are separate)
 {{TEST_COMMAND}}
+
+# Run the acceptance tests of a spec, kept under {{ACCEPTANCE_TEST_ROOT}}
+scripts/run-acceptance.sh <path>
 
 # Run lint
 {{LINT_COMMAND}}
@@ -39,109 +24,34 @@ Use these project commands:
 
 # Format code
 {{FORMAT_COMMAND}}
+
+# Check the SDD record, then the project (what CI runs)
+scripts/check.sh all
 ```
 
-If any command is unknown, ask the developer before inventing one.
+If a command is missing or marked TODO, ask the developer, because an invented one can pass without testing anything.
 
-## SDD policy
+## Spec Driven Development (SDD)
 
 {{SDD_POLICY}}
 
-Default state machine:
+**When it may be skipped:** {{SDD_SKIP_POLICY}} Paths decide before size does: a change to a path in `scripts/protected-paths.txt` or in the high-risk block of CODEOWNERS always needs an approved spec, because a small edit there can do the most damage. If you find out halfway, stop and create the task.
 
-```text
-pending → spec_draft → spec_ready → human_approved → in_progress → review → done
-```
+**How:** invoke the `sdd-workflow` skill ({{SKILL_INVOCATION}}) with the task ID or a description of the feature. It holds the whole procedure, from the spec to `done`. File: `{{HARNESS_DIR}}/skills/sdd-workflow/SKILL.md`.
 
-Do not implement an SDD task until `specs/<slug>/approval.json` holds an approval record, because only the developer can write one (`scripts/approve.sh`). Never write that file or run the script.
+**Approval:** {{HUMAN_APPROVAL_POLICY}}
 
-If a task is marked `spec_ready`, stop and end with the approval line from the `sdd-workflow` skill (`task-state-machine.md` § Approval).
+## Rules
 
-## Task storage
-
-Task state is stored in:
-
-```text
-{{TASK_STORAGE}}
-```
-
-## Spec storage
-
-Specs are stored in:
-
-```text
-specs/<feature-slug>/
-├── requirements.md
-├── design.md
-├── tasks.md
-└── review.md
-```
-
-Spec files are markdown — the source of truth (format: `{{HARNESS_DIR}}/skills/sdd-workflow/spec-format.md`).
-Render a spec for human review with `{{RENDER_COMMAND}} specs/<feature-slug>/` (Windows without `sh`: `scripts/render-spec.ps1`): it writes one page, `specs/<feature-slug>/spec.html`, a gitignored artifact — never hand-edit it.
-The developer reviews items on that page and saves `specs/<feature-slug>/feedback.md` (or pastes it in chat); when asked to read the feedback, apply it to the markdown sources, re-render, and delete the feedback file.
-Structured state (task status, approval) lives in `tasks.json`, not in spec files.
-
-## Required SDD workflow
-
-For each SDD task:
-
-1. Read the task.
-2. Create or update the spec.
-3. Stop for human approval.
-4. Implement only after approval.
-5. Run tests and validation.
-6. Run the reviewer role.
-7. If the reviewer requires documentation updates, run the documenter role, then the reviewer re-checks the docs.
-8. Mark done only if requirements, implementation, tests and required docs are aligned.
-9. Append a summary to `history.md`.
-
-## SDD skill
-
-The full procedure is the `sdd-workflow` skill:
-
-```text
-{{HARNESS_DIR}}/skills/sdd-workflow/SKILL.md
-```
-
-Invoke it by name (`sdd-workflow`) with the task ID or feature description, using this harness's skill invocation ({{SKILL_INVOCATION}}), or read `SKILL.md` and follow it when the harness does not load skills automatically.
-
-## Session skills
-
-- `bro`: re-explains the previous answer, a file, a spec item (`REQ-003`) or a term in plain language, in a few lines.
-- `closing`: before ending a session, checks every durable artifact is up to date, updates project memory, writes a handoff so a fresh session can resume from the files, commits and pushes per the git policy, and says whether it is safe to close. Invoking it is the approval for those steps.
-
-Invoke them by name with this harness's skill invocation; their instructions live in `{{HARNESS_DIR}}/skills/<name>/SKILL.md`.
-
-## Optional skills installed
-
-{{OPTIONAL_SKILLS_LIST}}
-
-Invoke them by name when their trigger applies. Their full instructions live in `{{HARNESS_DIR}}/skills/<name>/SKILL.md` and load only when used — do not duplicate them here.
-
-## Roles (subagents)
-
-The SDD roles are defined in `{{HARNESS_DIR}}/agents/`. Use them as subagents where the harness supports them; otherwise read the role file and act as that role in the main conversation, one role at a time. Roles never call each other: the main conversation orchestrates.
-
-- `leader`: inspects task state and recommends which role to run next.
-- `spec-author`: creates requirements, design and implementation tasks.
-- `implementer`: writes code from approved specs.
-- `reviewer`: validates implementation against specs; decides whether documentation updates are required.
-- `documenter`: updates affected documentation after review approval, before a task is marked done.
-
-{{HARNESS_NOTES}}
-
-## Human approval policy
-
-{{HUMAN_APPROVAL_POLICY}}
-
-## Hooks policy
-
-{{HOOKS_POLICY}}
-
-## MCP policy
-
-{{MCP_POLICY}}
+- Don't implement an SDD task until `specs/<slug>/approval.json` holds an approval record, because approval is the developer's chance to correct the plan before it becomes code.
+- Never write `approval.json` or run `scripts/approve.sh`, because a record is only worth something if a human made it.
+- Don't edit a spec's acceptance tests after approval, because the approval covers them. If one is wrong, stop and say so.
+- If the spec is ambiguous, ask or revise it before coding, because a guess in code is harder to see than a question.
+- Fix what a check reports as yours to fix. When a hook or deny rule blocks you, or `scripts/check.sh` says it is blocked on a human (exit 3), say what blocked you and stop, because working around it removes the protection the developer relies on.
+- End every commit of an SDD task with the line `Unit: <task id>`, because `scripts/check.sh` uses it to find the scope the change must stay inside. Without it, the check falls back to the branch name, `<kind>/<slug>` or `<kind>/<task-id>-<slug>`.
+- List every check that still fails in the pull request, because the reviewer can't tell a known failure from one you missed.
+- After resuming, rewinding or compacting a session, read `tasks.json`, the active spec, its `review.md` and `git status` before continuing, because a summary can be wrong. When it disagrees with a file, the file wins.
+{{PROJECT_RULES}}
 
 ## Git policy
 
@@ -149,51 +59,18 @@ The SDD roles are defined in `{{HARNESS_DIR}}/agents/`. Use them as subagents wh
 
 ## Protected areas
 
-{{PROTECTED_AREAS}}
+- **Never edit:** the paths in `scripts/protected-paths.txt`. The harness's deny rules and CODEOWNERS enforce the list; a change there is the developer's to make. Paths marked `[review-only]` (acceptance tests) are open until the spec is approved.
+- **Only with an approved spec:** the paths in the high-risk block of CODEOWNERS. `scripts/check.sh` enforces it.
 
-## When SDD may be skipped
+## Where things are
 
-{{SDD_SKIP_POLICY}}
+- Project map (structure, entrypoints, important docs): `{{PROJECT_MAP_PATH}}`. Update it when the structure changes.
+- Task state: `{{TASK_STORAGE}}`. Specs: `specs/<slug>/`. Finished work: `history.md`. Decisions: `decisions/`.
+- Roles: `{{HARNESS_DIR}}/agents/` holds `leader`, `spec-author`, `implementer`, `reviewer` and `documenter`. `leader` and `reviewer` are read-only. The main conversation calls the roles; they never call each other.
+- Skills: `{{HARNESS_DIR}}/skills/<name>/SKILL.md`, invoked by name.
+  - `bro`: re-explains an answer, a file, a spec item or a term in plain language.
+  - `closing`: run before ending a session. It updates the files and project memory, writes a handoff, commits and pushes per the git policy; invoking it is the approval for those steps.
+  - `sdd-update`: updates this SDD setup to a new kit version.
+{{OPTIONAL_SKILLS_LIST}}
 
-## Context economy
-
-The context window is a scarce resource. Rules:
-
-- Keep this file short; link to deeper docs instead of duplicating them.
-- Long procedures belong in skills, not here.
-- Inspect context usage and compact between unrelated tasks with the harness's context commands ({{CONTEXT_COMMANDS}}), with focus instructions to preserve decisions, task status, architecture constraints, and unresolved questions.
-- Delegate noisy, many-file exploration to subagents where available; keep only conclusions in the main conversation.
-- Durable truth lives in artifacts (`tasks.json`, `specs/`, decision logs, `history.md`), not in chat history.
-
-## Session recovery
-
-If unsure after resuming a session, a rewind, or a compaction: inspect the durable artifacts before continuing — `tasks.json` for task state, the active spec for what is approved, the latest review for open findings, `git status` for actual changes. When conversation memory and an artifact disagree, the artifact wins.
-
-## Final rule
-
-Prefer a clear spec over a clever implementation. If the spec is ambiguous, ask or revise the spec before coding.
-
-## Functional documents
-
-Functional documents, PRDs, tickets, user stories, or informal feature descriptions are source material.
-
-They are not approved implementation specs.
-
-When a functional document is provided, the agent must first generate an SDD spec under:
-
-specs/<feature-slug>/
-
-Required files:
-
-- requirements.md
-- design.md
-- tasks.md
-- assumptions.md
-- open-questions.md
-- acceptance-tests.md
-
-The agent must stop after generating the spec and wait for human approval before implementation.
-
-## Harness updates
-
-The SDD harness was installed from the sdd-onboarding-kit (version, harness layout and file inventory: `{{HARNESS_DIR}}/sdd-kit-manifest.json`). To update it when the kit publishes a new version, invoke the `sdd-update` skill.
+{{HARNESS_NOTES}}

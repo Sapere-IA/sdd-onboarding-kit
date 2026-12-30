@@ -2,7 +2,7 @@
 
 This kit installs a **Spec Driven Development (SDD)** harness in any repository you work on with a coding-agent harness: **Claude Code, OpenAI Codex CLI, Cursor, OpenCode, Google Antigravity** — or any other harness, with documented fallbacks.
 
-It is not a global user configuration. It is a reusable template that produces a project-specific configuration: `AGENTS.md` (plus a `CLAUDE.md` import stub for Claude Code), the harness's `agents/` and `skills/` directories, optional hook wiring and MCP config, `specs/`, `tasks.json`, `history.md`, and validation scripts.
+It is not a global user configuration. It is a reusable template that produces a project-specific configuration: `AGENTS.md` (plus a `CLAUDE.md` import stub for Claude Code), the harness's `agents/` and `skills/` directories, optional hook wiring and MCP config, `specs/`, `tasks.json`, `history.md`, and the approval, check and validation scripts.
 
 ## Documentation
 
@@ -39,13 +39,23 @@ The SDD workflow, artifacts and rules are identical everywhere; only the packagi
 When the harness is installed, the agent works like this:
 
 1. The developer selects or describes a task.
-2. The agent creates a spec (requirements, design, implementation tasks) before touching any code.
-3. The developer reviews and approves the spec.
-4. The agent implements only against the approved spec.
-5. The agent runs tests and validation.
+2. The agent creates a spec (requirements, design, implementation tasks) and its acceptance tests before touching any code.
+3. The developer reviews and approves the spec. The approval is a record that only the developer can create.
+4. The agent implements only against the approved spec, without changing it or its tests.
+5. `scripts/check.sh` runs: the approval still matches the spec, the changes stay in scope, and the project's tests pass.
 6. The agent reviews traceability between requirements, design, tasks, code and tests.
 7. When the change affects documentation, a documenter updates the affected docs after review — a task is not complete while required documentation is stale.
 8. The task is marked done or returned for correction.
+
+## Enforcement
+
+The rules don't depend on the agent remembering them:
+
+- **Approval is a file.** The developer types `approve <slug>` in the chat and confirms with a one-time code, or runs `scripts/approve.sh <slug>`. Either one writes `specs/<slug>/approval.json`, with hashes of the spec and its acceptance tests, and the files the task may change. If the spec changes afterwards, it needs a new approval.
+- **One check.** `scripts/check.sh` verifies approvals, scope, traceability and tests. The same script runs when the agent stops (optional hook) and on every pull request (optional CI job).
+- **Protected files.** `scripts/protected-paths.txt` lists the files that decide what passes, such as the check itself. The agent gets deny rules for them, and CODEOWNERS sends their changes to a person.
+
+Hooks and deny rules guard against accidents, and they don't load in every harness or cloud session. The CI check, CODEOWNERS and the branch rules are the real boundary, so turn those on. See the `Enforcement` section in `DOCUMENTATION.html`.
 
 ## How to use this kit
 
@@ -64,6 +74,8 @@ Read `sdd-onboarding-kit/instructions.md` and configure this repository to use S
 
 The agent will confirm which harness(es) you use, inspect the repository, ask you the configuration questions from `questions.md`, and generate a complete project-specific SDD harness in the harness's own layout.
 
+The scripts need bash, git and `jq` (on Windows, Git Bash or WSL). Install one kit per project: the installer stops if it finds the RDD (research) kit.
+
 ## What gets installed?
 
 **Installed by default** (every onboarding):
@@ -75,12 +87,14 @@ The agent will confirm which harness(es) you use, inspect the repository, ask yo
 - `<harness-dir>/skills/bro/` and `<harness-dir>/skills/closing/`: session skills — `bro` re-explains the last answer, a file, a spec item or a term in plain language; `closing` checks that tasks, specs, decisions and memory reflect the session, writes a handoff so a fresh session can resume from the files alone, commits and pushes, and tells you when it is safe to close.
 - A spec renderer that needs no runtime (`scripts/render-spec.sh`, plus `scripts/render-spec.ps1` for Windows): specs are written in markdown (the source of truth, cheap for the model to read and write) and rendered on demand into one interactive page per spec, `specs/<feature-slug>/spec.html`. On that page you accept, change, reject, answer or comment on each item and give an overall verdict, then save or copy `feedback.md`; tell the agent to read the feedback and it applies it to the markdown and re-renders. Rendered HTML and feedback files are gitignored.
 - `specs/`, `tasks.json`, `history.md`, `decisions/answers.md`, and the project map.
+- `scripts/approve.sh` and `scripts/check.sh`, plus `scripts/protected-paths.txt` with its CODEOWNERS lines and, where the harness supports them, deny rules (see [Enforcement](#enforcement)).
 - Validation scripts adapted to the project, including a `jq`-free PowerShell port of the structure validator for Windows-primary teams.
 
 **Optional — only with your explicit selection:**
 
-- Any of the ten skill packs (§14 of `questions.md`).
+- Any of the eleven skill packs (§14 of `questions.md`).
 - Hooks — shipped as harness-neutral examples with per-harness wiring snippets, never enabled without approval.
+- A CI job for GitHub Actions or GitLab CI that runs `scripts/check.sh all`, with a branch-protection checklist for a person to apply (recommended).
 - MCPs — none configured by default; the browser-tester agent scopes Playwright to itself where the harness allows it.
 - Decision-log files, git text templates, autonomy beyond read-only monitoring, paid deep-review modes.
 
@@ -88,7 +102,7 @@ Nothing in the kit phones home, stores credentials, or enables external access b
 
 ## Staying up to date
 
-To get notified of new kit versions, watch this repository's releases (**Watch → Custom → Releases** on GitHub). To update an installed project, invoke the `sdd-update` skill in it — the skill fetches the kit at the latest tag, refreshes unmodified assets mechanically, merges adapted files with your approval, and follows the migration notes in [`CHANGELOG.md`](CHANGELOG.md). Updates are per-repository: once one teammate merges the update, everyone else gets it with `git pull`.
+To get notified of new kit versions, watch this repository's releases (**Watch → Custom → Releases** on GitHub). To update an installed project, invoke the `sdd-update` skill in it — the skill fetches the kit at the latest tag, refreshes unmodified assets mechanically, merges adapted files with your approval, and follows the migration notes in [`CHANGELOG.md`](CHANGELOG.md). After a model change, the same skill's instruction audit rereads `AGENTS.md` and the skills and proposes what to trim; it edits nothing without approval. Updates are per-repository: once one teammate merges the update, everyone else gets it with `git pull`.
 
 ## Key files
 
@@ -102,9 +116,9 @@ To get notified of new kit versions, watch this repository's releases (**Watch �
 | `skills/optional/` | Optional skill packs, installed only when selected during onboarding |
 | `hooks/` | Hook policy and contract, per-harness wiring snippets, and harness-neutral example hook scripts |
 | `mcps/` | Criteria for deciding which MCPs to configure |
-| `templates/` | File templates the agent adapts to the target project |
+| `templates/` | File templates the agent adapts to the target project, including CI jobs, CODEOWNERS and cloud instructions |
 | `specs/example-feature/` | Complete example spec: markdown sources plus rendered HTML (open the HTML in a browser) |
-| `scripts/` | Base scripts: spec renderer (POSIX sh and PowerShell, no runtime needed), structure/environment/test validation (bash, plus a `jq`-free PowerShell validator port for Windows) |
+| `scripts/` | Base scripts: approval (`approve.sh`), checks (`check.sh`), a smoke test the installer runs to prove the enforcement works, spec renderer (POSIX sh and PowerShell, no runtime needed), structure/environment/test validation (bash, plus a `jq`-free PowerShell validator port for Windows) |
 | `CHANGELOG.md` / `VERSION` | Kit version history with per-release migration notes, consumed by `/sdd-update` |
 | `reference/` | SDD theory, harness engineering, the harness primitives mapping and policies |
 | `output-project-structure.md` | Expected structure of the target project after onboarding |
@@ -121,7 +135,7 @@ The kit also includes **freshness checks for external APIs and dependencies**: c
 
 ## Failure learning
 
-The optional `failure-learning` pack turns real mistakes (wrong assumptions, convention violations, repeated errors) into reusable lessons. The agent drafts a structured entry and **proposes** it; the developer chooses where it lives — project decision log (preferred), review/history only, or global memory. **The agent never writes global memory without explicit user approval of the exact entry text**, and never stores secrets or personal data in any memory layer. An optional advisory hook can suggest running the skill after repeated failures, but it never writes memory itself. See [`reference/memory-policy.md`](reference/memory-policy.md) and the `Memory policy` / `Failure learning` sections in `DOCUMENTATION.html`.
+The optional `failure-learning` pack turns real mistakes (wrong assumptions, convention violations, repeated errors) into reusable lessons. The agent drafts a structured entry and **proposes** it; the developer chooses where it lives — project decision log (preferred), review/history only, or global memory. **The agent never writes global memory without explicit user approval of the exact entry text**, and never stores secrets or personal data in any memory layer. Every few weeks, its periodic pass turns repeated review findings and reverts into a test, a lint rule, a record-check rule or, if nothing else can catch them, one review line; the developer picks which. An optional advisory hook can suggest running the skill after repeated failures, but it never writes memory itself. See [`reference/memory-policy.md`](reference/memory-policy.md) and the `Memory policy` / `Failure learning` sections in `DOCUMENTATION.html`.
 
 ## Project memory and decision logs
 
@@ -129,11 +143,11 @@ Durable knowledge lives in versioned artifacts, not chat history. Onboarding alw
 
 ## Hooks
 
-The kit ships example hooks under `hooks/examples/` (policy: [`hooks/hooks-policy.md`](hooks/hooks-policy.md)) that support the SDD workflow deterministically: blocking implementation before spec approval, validating spec files before status changes, suggesting targeted checks after edits, detecting spec drift against the approved task scope, pre-compact capture reminders, and failure-learning suggestions. **All hooks are optional and disabled by default** — they are examples until explicitly wired in the harness's hook file (`.claude/settings.json`, `.codex/hooks.json`, `.cursor/hooks.json`, `.agents/hooks.json`, or an OpenCode plugin), the scripts are harness-neutral, and every hook is classified (advisory / blocking / mutating / dangerous) in `hooks/hooks-policy.md`. The kit ships no mutating or dangerous hooks. See the `Hooks` section in `DOCUMENTATION.html`.
+The kit ships example hooks under `hooks/examples/` (policy: [`hooks/hooks-policy.md`](hooks/hooks-policy.md)) that support the SDD workflow deterministically: blocking implementation before spec approval, running the check before the agent stops, approving a spec from the chat, validating spec files before status changes, suggesting targeted checks after edits, detecting spec drift against the approved task scope, pre-compact capture reminders, and failure-learning suggestions. **All hooks are optional and disabled by default** — they are examples until explicitly wired in the harness's hook file (`.claude/settings.json`, `.codex/hooks.json`, `.cursor/hooks.json`, `.agents/hooks.json`, or an OpenCode plugin), the scripts are harness-neutral, and every hook is classified (advisory / blocking / mutating / dangerous) in `hooks/hooks-policy.md`. One hook writes a project file: approval by word, which adds the approval record after the developer confirms with a one-time code. The kit ships no dangerous hooks. See the `Hooks` section in `DOCUMENTATION.html`.
 
 ## Optional browser testing
 
-For projects with a browser UI, onboarding can install a **browser-tester subagent** with the Playwright MCP scoped to that agent alone where the harness supports per-agent MCPs (Claude Code, Codex): the MCP server is declared inline in the agent, so browser tools exist only while the agent runs and never load into the main conversation. Elsewhere it goes into the harness MCP config with the same usage rules. Specs gain optional UI acceptance criteria (routes, visual states, interaction flows, accessibility, responsive states), and the `ui-qa` skill routes verification through the agent. Non-UI projects are unaffected — nothing Playwright-related is installed by default, credentials are never stored, and production destructive actions are out of bounds. See [`mcps/playwright-policy.md`](mcps/playwright-policy.md) and the `Browser/UI testing with Playwright` section in `DOCUMENTATION.html`.
+For projects with a browser UI, onboarding can install a **browser-tester subagent** with the Playwright MCP scoped to that agent alone where the harness supports per-agent MCPs (Claude Code): the MCP server is declared inline in the agent, so browser tools exist only while the agent runs and never load into the main conversation. Elsewhere it goes into the harness MCP config with the same usage rules. Specs gain optional UI acceptance criteria (routes, visual states, interaction flows, accessibility, responsive states), and the `ui-qa` skill routes verification through the agent. Non-UI projects are unaffected — nothing Playwright-related is installed by default, credentials are never stored, and production destructive actions are out of bounds. See [`mcps/playwright-policy.md`](mcps/playwright-policy.md) and the `Browser/UI testing with Playwright` section in `DOCUMENTATION.html`.
 
 ## CLIs and MCPs
 
@@ -145,7 +159,7 @@ Screenshots, mockups, and other visual evidence are first-class inputs for UI wo
 
 ## High-risk changes get deeper review
 
-Some changes deserve more than the standard reviewer pass: security-sensitive code, auth, payments, database migrations, infrastructure, public APIs, large refactors, data-loss risks. For those, the kit recommends an escalation ladder — a security-focused pass, then independent adversarial reviewers, then (only if available and approved) paid deep-review modes. Deep review **supplements** the SDD reviewer, never replaces it, and the kit never assumes paid features are available. See [`reference/deep-review-policy.md`](reference/deep-review-policy.md) and the `Deep review policy` section in `DOCUMENTATION.html`.
+Some changes deserve more than the standard reviewer pass: security-sensitive code, auth, payments, database migrations, infrastructure, public APIs, large refactors, data-loss risks. For those, the kit recommends an escalation ladder — a security-focused pass, then independent adversarial reviewers, then (only if available and approved) paid deep-review modes. The project lists its high-risk paths in CODEOWNERS; a change there always needs an approved spec and the adversarial pass, however small. Deep review **supplements** the SDD reviewer, never replaces it, and the kit never assumes paid features are available. See [`reference/deep-review-policy.md`](reference/deep-review-policy.md) and the `Deep review policy` section in `DOCUMENTATION.html`.
 
 ## Git safety
 
@@ -153,7 +167,7 @@ Every mutating git action is permission-gated. The optional `git-discipline` pac
 
 ## Autonomy is opt-in
 
-Autonomous workflows (loops, goals, scheduled routines, background or headless runs) are **controlled execution, not blanket permission**. They are fine for monitoring CI, checking deployment status, and repeated read-only verification — always with explicit stop conditions — but they can never deploy, migrate, merge, push to protected branches, or mark a task `done`: SDD state transitions stay human-gated. The one recorded exception is the opt-in `goblin-mode` pack, scoped to a single explicitly invoked task on a feature branch. See [`reference/autonomy-policy.md`](reference/autonomy-policy.md) and the `Autonomy policy` section in `DOCUMENTATION.html`.
+Autonomous workflows (loops, goals, scheduled routines, background or headless runs) are **controlled execution, not blanket permission**. They are fine for monitoring CI, checking deployment status, and repeated read-only verification — always with explicit stop conditions — but they can never deploy, migrate, merge, push to protected branches, or mark a task `done`: SDD state transitions stay human-gated. The one recorded exception is the opt-in `goblin-mode` pack, scoped to a single explicitly invoked task on a feature branch. For cloud sessions, where hooks and deny rules may not load, onboarding can write instructions to paste into the cloud project. See [`reference/autonomy-policy.md`](reference/autonomy-policy.md) and the `Autonomy policy` section in `DOCUMENTATION.html`.
 
 ## Resumable work
 
@@ -165,7 +179,7 @@ The spec templates make the kit's policies visible where work actually happens: 
 
 ## Recommended defaults
 
-Onboarding offers a safe default profile in a single question, so nobody has to answer twenty sections to get started: local-first (no external MCPs/CLIs required), human approval and reviewer required, documentation phase enabled, failure-learning proposals without automatic memory writes, Playwright disabled unless a frontend is detected and the developer opts in, external MCPs off unless opted in, autonomy limited to documented read-only monitoring, and git mutations requiring explicit permission. Accepting the profile reduces onboarding to the genuinely project-specific questions (commands, protected files, SDD scope). See `questions.md` and the `Onboarding questions and defaults` section in `DOCUMENTATION.html`.
+Onboarding offers a safe default profile in a single question, so nobody has to answer twenty sections to get started: local-first (no external MCPs/CLIs required), human approval and reviewer required, the CI check recommended, documentation phase enabled, failure-learning proposals without automatic memory writes, Playwright disabled unless a frontend is detected and the developer opts in, external MCPs off unless opted in, autonomy limited to documented read-only monitoring, and git mutations requiring explicit permission. Accepting the profile reduces onboarding to the genuinely project-specific questions (commands, protected files, SDD scope). See `questions.md` and the `Onboarding questions and defaults` section in `DOCUMENTATION.html`.
 
 ## Central principle
 

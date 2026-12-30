@@ -1,6 +1,6 @@
 ---
 name: sdd-workflow
-description: Run the Spec Driven Development workflow (any coding-agent harness). Use when starting, specifying, implementing or reviewing a feature through requirements, design, tasks, human approval, implementation and review.
+description: Run the Spec Driven Development workflow (any coding-agent harness). Use when starting, specifying, implementing or reviewing a feature through requirements, design, tasks, human approval, implementation and review, or when given a functional document, PRD, ticket or user story to build from.
 argument-hint: "[task-id-or-feature-description]"
 ---
 

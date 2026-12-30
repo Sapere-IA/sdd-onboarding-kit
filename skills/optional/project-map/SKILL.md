@@ -30,7 +30,7 @@ live without loading many files. See DOCUMENTATION.html §16 in the kit.
   existing generated map).
 - Repository inspection: directory tree (depth 2–3), package manifests,
   scripts, CI config, docs.
-- The project `AGENTS.md` protected-areas section.
+- The protected paths: `scripts/protected-paths.txt` and the high-risk block of CODEOWNERS.
 
 ## Procedure
 

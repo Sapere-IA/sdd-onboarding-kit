@@ -3,7 +3,6 @@ doc: design
 title: Design — {{FEATURE_TITLE}}
 task_id: {{TASK_ID}}
 feature_slug: {{FEATURE_SLUG}}
-status: spec_draft
 ---
 
 ## Summary

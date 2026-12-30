@@ -57,10 +57,10 @@ Why not global:
   `npx -y @playwright/mcp@latest` (the `--browser <name>` flag selects a
   browser other than the default Chromium).
 - Scoped (recommended where the harness supports per-agent MCPs — Claude
-  Code `mcpServers` frontmatter, Codex `[mcp_servers.playwright]` in the agent
-  TOML): the inline declaration shown above. Cursor, OpenCode and Antigravity
-  have no per-agent MCPs: declare the server in the harness MCP config
-  (`.cursor/mcp.json`, `opencode.json` `mcp` block, `.agents/mcp_config.json`)
+  Code `mcpServers` frontmatter): the inline declaration shown above. Codex
+  (ignores `mcp_servers` in an agent file, 2026-12-30), Cursor, OpenCode and
+  Antigravity have no per-agent MCPs: declare the server in the harness MCP
+  config (`.codex/config.toml`, `.cursor/mcp.json`, `opencode.json` `mcp` block, `.agents/mcp_config.json`)
   and keep the agent's usage rules.
 - Project-wide alternative (only for option 3 documentation, or if a
   project explicitly wants the tools in the main conversation):

@@ -45,8 +45,8 @@ Use this file during onboarding to record the developer's answers.
 ## Git policy
 
 - Branch creation:
-- Branch naming:
-- Commit policy:
+- Branch naming (default `<kind>/<task-id>-<slug>`):
+- Commit policy (SDD commits end with `Unit: <task id>`):
 - Pull request policy:
 
 ## Hooks
@@ -69,6 +69,21 @@ Use this file during onboarding to record the developer's answers.
 - Protected files:
 - Protected directories:
 - Requires explicit approval:
+
+## CI and branch rules
+
+- CI host and check file:
+- Branch-protection checklist applied (by whom, when):
+- Rules left out, and why:
+
+## Autonomy and permissions
+
+- Autonomous workflows allowed:
+- Cloud sessions or CI runs for SDD tasks:
+- Permission mode recommended, per harness:
+- Sandbox recommended (and why):
+- Who reviews pull requests:
+- Who merges:
 
 ## Open TODOs
 

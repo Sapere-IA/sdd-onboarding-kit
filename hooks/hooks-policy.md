@@ -22,9 +22,9 @@ Hook support differs per harness (`reference/harness-primitives.md`):
 
 | Harness | Hook mechanism | Kit support |
 | --- | --- | --- |
-| Claude Code | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `PreCompact`, `SessionStart`) | Full: scripts + wiring snippets |
-| Codex CLI | `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`; same events, payload and exit codes as Claude Code; loads once the project is trusted | Full: same snippets as Claude Code |
-| Cursor | `.cursor/hooks.json` (`preToolUse`, `afterFileEdit`, `beforeShellExecution`, `afterShellExecution`, `preCompact`, `sessionStart`) | Full: scripts read Cursor payloads; `SDD_HOOK_OUTPUT=cursor` for JSON denies |
+| Claude Code | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `PreCompact`, `SessionStart`, `Stop`, `UserPromptSubmit`) | Full: scripts + wiring snippets |
+| Codex CLI | `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`; same events and exit codes as Claude Code, but edits arrive as a patch; loads once the project is trusted, and each hook once the developer trusts it in `/hooks` | Full: scripts + wiring in the Codex command form |
+| Cursor | `.cursor/hooks.json` (`preToolUse`, `afterFileEdit`, `beforeShellExecution`, `afterShellExecution`, `preCompact`, `sessionStart`, `beforeSubmitPrompt`) | Full: scripts read Cursor payloads; `SDD_HOOK_OUTPUT=cursor` for JSON denies |
 | Antigravity | `.agents/hooks.json` (`PreToolUse`, `PostToolUse`; tool names `write_to_file`, `replace_file_content`, `run_command`) | Full: scripts read `toolCall` payloads; `SDD_HOOK_OUTPUT=antigravity` |
 | OpenCode | JavaScript plugins in `.opencode/plugins/` (`tool.execute.before/after`) — no shell hooks | Via a small plugin that shells out to the same scripts (snippet provided) |
 | Other | none | Nothing installed; rules stay instruction-level (the kit's default posture) |
@@ -38,7 +38,8 @@ Every kit hook script starts with the same adapter block. It gives the script th
 | Value | Explicit override | Read from the payload on stdin |
 | --- | --- | --- |
 | `sdd_project_dir` | `SDD_PROJECT_DIR`, else `CLAUDE_PROJECT_DIR`, else `CURSOR_PROJECT_DIR` | `.cwd` (Claude Code, Codex, Cursor) or `.workspacePaths[0]` (Antigravity); else the current directory |
-| `sdd_file` | `SDD_HOOK_FILE`, else the first argument | `.tool_input.file_path` / `.tool_input.notebook_path` (Claude Code, Codex), `.file_path` (Cursor), `.toolCall.args.TargetFile` (Antigravity) |
+| `sdd_file` | `SDD_HOOK_FILE`, else the first argument | `.tool_input.file_path` / `.tool_input.notebook_path` (Claude Code), `.file_path` (Cursor), `.toolInput.file_path` (Cursor's terminal; field name unverified), `.toolCall.args.TargetFile` (Antigravity), else the first path of a patch. Always absolute |
+| `sdd_files` | a patch in `SDD_HOOK_COMMAND` | every file of the edit, one per line. Codex, and OpenCode with some models, edit through a patch that can change several files; a hook that judges paths must loop over this list |
 | `sdd_command` | `SDD_HOOK_COMMAND` | `.tool_input.command` (Claude Code, Codex), `.command` (Cursor), `.toolCall.args.CommandLine` (Antigravity) |
 | `sdd_content` | `SDD_HOOK_CONTENT` | `.tool_input.content` / `.tool_input.new_string`, `.content`, Cursor `.edits[].new_string`, Antigravity `CodeContent` / `ReplacementContent` |
 | `sdd_tool` | `SDD_HOOK_TOOL` | `.tool_name` or `.toolCall.name` |
@@ -50,7 +51,7 @@ And two output helpers, formatted per `SDD_HOOK_OUTPUT`:
 | `SDD_HOOK_OUTPUT` | `sdd_block "<reason>"` (deny) | `sdd_context "<text>"` (advisory) | Use for |
 | --- | --- | --- | --- |
 | `exit` (default) | reason on stderr, **exit 2** | `{"hookSpecificOutput": {"hookEventName": …, "additionalContext": …}}` on stdout | Claude Code, Codex; Cursor also honors exit 2 |
-| `cursor` | `{"permission": "deny", "user_message": …, "agent_message": …}` on stdout, exit 0 | `{"permission": "allow", "agent_message": …}` | Cursor when a JSON decision is preferred |
+| `cursor` | `{"permission": "deny", "user_message": …, "agent_message": …, "decision": "deny", "reason": …}` on stdout, **exit 2** | `{"permission": "allow", "agent_message": …}` | Cursor (app and terminal) |
 | `antigravity` | `{"decision": "deny", "reason": …}` on stdout, exit 0 | text on stderr | Antigravity |
 | `plain` | reason on stderr, exit 2 | text on stderr | wrappers, OpenCode plugin, manual runs |
 
@@ -60,7 +61,7 @@ Rules for adding or adapting a hook:
 - Explicit overrides win over the payload, so a wrapper (OpenCode plugin, CI, a manual test) can call any script as `SDD_HOOK_FILE=<path> script.sh` or `script.sh <path>` with no stdin.
 - Blocking is always `sdd_block`; never `exit 2` directly, so the wiring's output format applies.
 - Fail open when `jq` is missing (warn and allow), unless the developer explicitly accepts fail-closed.
-- Verify the event names and payload field names against the installed harness version before enabling; the adapter covers the shapes documented on 2026-09-27.
+- Verify the event names and payload field names against the installed harness version before enabling; the adapter covers the shapes documented on 2026-12-30 (Antigravity: 2026-09-27).
 
 ## Recommended rollout
 
@@ -92,7 +93,7 @@ Can stop a tool call or the agent's stop (non-zero exit or a deny decision). Wri
 
 ### Mutating
 
-Runs commands that change files or state (formatters that rewrite code, generators, anything with side effects beyond reading). **The kit ships no mutating hook.** Adding one requires explicit opt-in: the developer must approve it knowing exactly what it changes, and the hook's README must document every side effect.
+Runs commands that change files or state (formatters that rewrite code, generators, anything with side effects beyond reading). The kit ships one: `approve-by-word/`, which appends the developer's approval record to `specs/<slug>/approval.json` and keeps a pending file in the temp directory. Every mutating hook requires explicit opt-in: the developer must approve it knowing exactly what it changes, and the hook's README must document every side effect.
 
 ### Dangerous
 
@@ -113,7 +114,8 @@ All of these are **examples, disabled by default**. None is enabled by installin
 | `pre-compact-capture/` | Advisory | Reminds before compaction that durable state belongs in artifacts; never blocks, never writes. |
 | `targeted-validation/` | Advisory | Suggests (default) or runs targeted checks for changed files; never blocks. |
 | `spec-drift/` | Blocking (opt-in) / Advisory (default) | `DRIFT_MODE=warn` warns; `DRIFT_MODE=block` blocks edits outside the approved task scope. |
-| `on-stop.sh` | Blocking | Runs `scripts/check.sh` at Stop (`record`; `all` remotely or when opted in); exit 2 on agent-fixable failures, at most 3 times per session; writes only its temp retry counter. |
+| `approve-by-word/` | Mutating | Prompt-submit hook. `approve <slug>` blocks the message and shows the developer a summary and a one-time code; `approve <slug> <code>` runs `scripts/approve.sh --via prompt`. Writes `specs/<slug>/approval.json` (through the script) and `${TMPDIR:-/tmp}/sdd-approve-<session_id>.pending` (the code's hash only). Off by default; the installer offers it. |
+| `on-stop.sh` | Blocking | Runs `scripts/check.sh` at Stop (`record`; `all` remotely or when opted in); exit 2 on agent-fixable failures, at most 3 times in a row per session (a pass clears the count); writes only its temp retry counter. |
 
 ## Project-specific requirement
 

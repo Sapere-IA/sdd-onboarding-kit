@@ -65,8 +65,10 @@ exact condition.
 ## Bounds
 
 - **Fix attempts:** at most 3 consecutive fix-and-retry cycles per failure
-  (failing validation, reviewer rejection, docs re-check gap). The 4th
-  failure of the same kind stops the run.
+  (failing validation, docs re-check gap). The 4th failure of the same kind
+  stops the run.
+- **Review:** one round. One full review, the fixes, one re-review of what
+  changed. A blocking finding still open after it stops the run.
 - **Immediate stops** (no retry): a hook denies an action; a permission
   prompt is denied or cannot be answered; a question the skill may not
   decide alone (§ Deciding alone); the task turns out to touch a
@@ -91,7 +93,8 @@ Check before touching anything, and stop with a one-line reason if any holds:
   never overwrite them). Untracked, gitignored artifacts do not count.
 - The task's scope or spec touches a never-autonomous item: production
   deploys, database migrations, payment / authentication / security-relevant
-  changes, protected files or directories from `AGENTS.md`, or pushing to a
+  changes, protected files or directories from `AGENTS.md`, a path in the
+  high-risk block of CODEOWNERS, or pushing to a
   protected branch. Run the normal `sdd-workflow` instead and stop at
   `spec_ready` for a human.
 - The project's git policy in `AGENTS.md` forbids the agent from pushing or
@@ -130,24 +133,28 @@ branch. Write the branch name to `tasks.json` `links.branch`.
   If one of them must change, or a feedback file asks for a change to one,
   stop the run (§ When the run stops early).
 - Render the spec, set `spec_ready`, then `human_approved` (the record
-  covers it). Commit: `spec: <slug> (TASK)`.
+  covers it). Commit: `spec: <slug> (TASK)`, with the `Unit:` line.
 
 ### 4. Implement
 
 `sdd-workflow` § 6, unchanged: `in_progress`, subtasks in order, tests,
 validation, markers in `tasks.md`. Commit at least once per subtask group
-using `templates/commit-message.template` (task ID in every message), then
+using `templates/commit-message.template` (a `Unit: <task id>` line in every message), then
 set `review`.
 
 ### 5. Review
 
 Run the reviewer role (`agents/reviewer.md`, `review-checklist.md`) as a
-subagent where the harness supports one, inline otherwise. Write
-`review.md`, re-render.
+subagent where the harness supports one, inline otherwise. It is
+read-only: save its report as `review.md` unchanged (`sdd-workflow` § 7),
+re-render.
 
 - Approved: continue.
-- Rejected: apply the exact corrections, re-run validation, re-review.
-  Count it as one fix attempt.
+- Findings to fix: apply the exact corrections, re-run validation, then have
+  the reviewer re-review once, looking only at the findings and what changed
+  (`review-checklist.md` § How to review).
+- A blocking finding still open after the re-review: stop the run (§ When
+  the run stops early). Never start a second round.
 
 ### 6. Documentation phase
 
@@ -286,7 +293,8 @@ disposable sandbox, and no hook disabled to let the run proceed.
   skill only**. Record in `decisions/answers.md` (and
   `decisions/workflow-decisions.md` if the `decision-log` pack is installed):
   the pack is installed, it runs only on a `pre-authorized` record the
-  developer writes, feature branch + PR only, 3 fix attempts, no time cap.
+  developer writes, feature branch + PR only, 3 fix attempts, one review
+  round, no time cap.
 - Fill the branch convention and default branch in the project's git policy
   so § 2 and § 9 need no guessing; if the project uses a PR tool (CLI or MCP),
   name it in `AGENTS.md` so § 9 step 3 can use it.

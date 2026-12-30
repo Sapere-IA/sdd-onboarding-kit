@@ -25,6 +25,8 @@
 - `decisions/architecture-decisions.template.md`
 - `decisions/rejected-options.template.md`
 - `decisions/workflow-decisions.template.md`
+- `hooks/examples/approve-by-word/README.md`
+- `hooks/examples/approve-by-word/approve-by-word.sh`
 - `hooks/examples/block-implementation-before-approval.sh`
 - `hooks/examples/failure-learning/README.md`
 - `hooks/examples/failure-learning/suggest-failure-learning.sh`
@@ -69,9 +71,11 @@
 - `scripts/protected-paths.txt.template`
 - `scripts/render-spec.ps1`
 - `scripts/render-spec.sh`
+- `scripts/run-acceptance.sh.template`
 - `scripts/run-lint.sh.template`
 - `scripts/run-tests.sh.template`
 - `scripts/sdd-bar.sh`
+- `scripts/smoke-test.sh`
 - `scripts/update-manifest.sh`
 - `scripts/validate-sdd-structure.ps1`
 - `scripts/validate-sdd-structure.sh`
@@ -100,6 +104,7 @@
 - `skills/sdd-workflow/task-state-machine.md`
 - `skills/sdd-workflow/workflow.md`
 - `specs/example-feature/acceptance-tests.md`
+- `specs/example-feature/approval.json`
 - `specs/example-feature/assumptions.md`
 - `specs/example-feature/design.md`
 - `specs/example-feature/open-questions.md`
@@ -113,6 +118,10 @@
 - `templates/AGENTS.md.template`
 - `templates/CLAUDE.md.template`
 - `templates/architecture.md.template`
+- `templates/ci/branch-protection.md`
+- `templates/ci/github/sdd-check.yml.template`
+- `templates/ci/gitlab/.gitlab-ci.yml.template`
+- `templates/cloud-instructions.md.template`
 - `templates/conventions.md.template`
 - `templates/functional/functional-brief.md.template`
 - `templates/git/commit-message.template`

@@ -2,6 +2,19 @@
 
 The reviewer must validate the implementation against the approved spec.
 
+## How to review
+
+**Worst failure in this project:** {{WORST_FAILURE}} Look for it first. A finding that could cause it is always blocking.
+
+**Also look for** (mistakes that came back and no test, lint rule or record check can catch; at most 5 lines): none yet.
+
+- **Evidence.** Every claim about behavior, in a finding or a verdict, cites `file:line` or a command and its output. Without evidence it is a question, not a finding.
+- **Patterns.** When the same problem appears in several places, write one finding, say it is a pattern, and list the places.
+- **Skip** the contents of lockfiles and generated code, and anything a configured check already reports (formatting, lint, types). Run those checks and record the result instead of repeating them by hand. An unexpected change to a lockfile is still a scope question (§ 3).
+- **Nits** (style or wording, no effect on behavior): at most 5, as `NBK-n: nit: …`. If there are more, add one line with the count. Nits don't need a fix or a deferral before `done`.
+- **Second pass.** Before returning the report, reopen the code behind each finding and try to prove the finding wrong. Keep what holds up. List the rest under "Dropped after checking", one line each with the reason.
+- **One round.** One full review, the fixes, then one re-review. The re-review looks only at the findings and at what changed since the review, and raises no new nits. If a blocking finding is still open after it, stop: the developer decides what happens next. A new full review happens only if the developer asks for one, or if the spec was revised and approved again.
+
 ## 1. Spec completeness
 
 - [ ] `requirements.md` exists.
@@ -35,6 +48,7 @@ For every functional requirement:
 
 ## 4. Testing
 
+- [ ] The executable acceptance tests pass, and `scripts/check.sh record` confirms they have not changed since approval.
 - [ ] New tests were added where needed.
 - [ ] Existing tests were updated only when justified.
 - [ ] Tests assert behavior, not implementation details, unless appropriate.
@@ -81,10 +95,11 @@ refactors, or data-loss risks (full policy:
 `reference/deep-review-policy.md`).
 
 - [ ] High-risk categories touched by this change are identified, or `None` is recorded.
+- [ ] Changed files were compared with the high-risk block of CODEOWNERS and with `scripts/protected-paths.txt`. A match makes the change high-risk, whatever the design says, and the adversarial second pass is then required, not optional.
 - [ ] For each category touched, a deeper review ran: at minimum a security-focused pass for security-relevant changes, and an adversarial second pass (independent reviewer per lens: security, correctness/edge cases, performance) where feasible.
 - [ ] Paid/limited review modes (cloud deep review, automated PR review services) were used only with explicit developer approval — and their absence did not block the task (the adversarial pass is the accepted substitute, with the substitution noted).
 - [ ] The deep-review output covers: security findings, performance findings, edge cases, reproduction attempts (reproduced vs theoretical, labeled), and a remediation plan with severities.
-- [ ] A high-risk change reviewed only at the standard level has the reason recorded in `review.md`.
+- [ ] A change that is high-risk only by category and was reviewed at the standard level has the reason recorded in `review.md`.
 
 ## 10. Decision
 

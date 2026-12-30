@@ -24,6 +24,7 @@ The reading is tiered so you can start the interview quickly without losing rigo
 - **Before generating subagents (Phase 4 → Subagents):** `agents/leader.md`, `agents/spec-author.md`, `agents/implementer.md`, `agents/reviewer.md`, `agents/documenter.md`.
 - **Before generating the core skill (Phase 4 → Skill):** `skills/sdd-workflow/SKILL.md`, `skills/sdd-workflow/workflow.md`, `skills/sdd-workflow/spec-format.md`, `skills/sdd-workflow/review-checklist.md`.
 - **Only if the developer enables hooks (Phase 4 → Hooks):** `hooks/hooks-policy.md`.
+- **Before asking `questions.md` §22 (Phase 2):** `reference/autonomy-policy.md` § Permission posture.
 - **Only if the developer configures MCPs (Phase 4 → MCPs):** `mcps/mcp-policy.md`.
 - **Only if the developer provides a functional document:** the intake set listed under "Functional document intake" below.
 - **Only for selected optional packs:** that pack's files under `skills/optional/<name>/` and any policy named in its row of "Referenced policy files".
@@ -34,9 +35,24 @@ If any file you need at its tier is missing, stop and tell the developer which f
 
 ## Phase 1 — Inspect the target repository
 
-Inspect the current repository before asking configuration questions.
+Inspect the current repository before asking configuration questions. Look only: change nothing in this phase.
+
+**What you may read.** Anything you open stays in the session transcript, and these files often hold tokens:
+
+- **Never open** `.env` files (`.env`, `.env.local`, `.env.production`, …) or `~/.claude.json`, and don't search or print their contents either. Check only that they exist (`ls`, `git check-ignore`). An `.env.example` without real values is fine.
+- **Harness settings and MCP config, in the project or the home directory: key names and counts only**, never values. An `env` block or an MCP definition can hold a credential. For JSON:
+
+  ```bash
+  jq '{keys: keys, allow: (.permissions.allow | length), ask: (.permissions.ask | length), deny: (.permissions.deny | length), hooks: (.hooks // {} | keys)}' .claude/settings.json
+  jq '.mcpServers // {} | keys' .mcp.json
+  ```
+
+  For TOML, list the table headers only (`grep -oE '^\[[^]]+\]' .codex/config.toml`). If the file can't be read this way (no `jq`, or JSON with comments), record that it exists and ask the developer what it configures.
+- **When a later phase changes one of these files,** read only the block it changes (`jq '.permissions.deny'`, `jq '.hooks'`), leave every other key as it is, and never print the whole file.
 
 First, identify the **harness**: which coding agent is running this onboarding, and which other harnesses the team uses on this repository (existing `.claude/`, `.codex/`, `.cursor/`, `.opencode/`, `.agents/` directories and `AGENTS.md`/`CLAUDE.md` files are strong hints). Confirm with the developer (`questions.md` §0) and resolve `<harness-dir>` from `reference/harness-primitives.md` before generating anything.
+
+**One kit per project.** If `experiments/registry.json` exists, the project uses the research (RDD) onboarding kit. Stop and tell the developer: the two kits share file names (`scripts/check.sh`, `scripts/protected-paths.txt`) and approval phrases, so they can't both be installed. Software that an experiment needs is specified inside that kit.
 
 Then identify:
 
@@ -51,7 +67,7 @@ Then identify:
 - existing git branch and cleanliness status;
 - available external CLIs (`gh`, `vercel`, `supabase`, cloud CLIs): detect which exist so narrow CLI calls can be preferred over broad MCP loading (`reference/cli-vs-mcp-policy.md`) — do not require, install, or authenticate any of them, and record nothing about credentials beyond authenticated yes/no;
 
-Do not overwrite existing files without first reading them.
+Do not overwrite existing files without first reading them. Settings and MCP config files are the exception: never overwrite them; change one block, as above.
 
 Note for inspection results:
 
@@ -108,6 +124,9 @@ failure_learning: proposals_enabled_no_automatic_writes
 memory_scope: project_default_global_only_with_explicit_approval
 browser_testing: disabled_unless_frontend_detected_and_opted_in
 autonomy: disabled_except_documented_readonly_monitoring
+permission_mode: recommend_automatic_mode_developer_turns_it_on
+sandbox: recommend_when_sensitive_data_or_untrusted_content
+merge: developer_only
 deep_review: recommended_for_high_risk_paid_modes_per_invocation_approval
 session_recovery_rule: enabled_in_agents_md
 ```
@@ -173,20 +192,27 @@ After the developer answers, create or update the following in the target reposi
 │   ├── hooks/
 │   │   └── README.md
 │   ├── <hook wiring file, if hooks are enabled — settings.json / hooks.json / plugins/, per harness>
+│   ├── <cloud-instructions.md, if questions.md §22 selected cloud sessions>
 │   └── sdd-kit-manifest.json
 ├── <MCP config file, if MCPs are configured — .mcp.json / .cursor/mcp.json / opencode.json / .agents/mcp_config.json / .codex/config.toml>
 ├── specs/
+│   └── .gitkeep                     # git doesn't store empty folders, and the check needs specs/ in a fresh clone
 ├── decisions/
 │   ├── answers.md
 │   └── <decision-log files, if the decision-log pack is selected>
 ├── tasks.json
 ├── history.md
+├── <CI check, if chosen — .github/workflows/sdd-check.yml or a job in .gitlab-ci.yml>
 ├── <CODEOWNERS, if the developer chose a code host — .github/CODEOWNERS, CODEOWNERS or .gitlab/CODEOWNERS>
 └── scripts/
+    ├── approve.sh                   # the developer records an approval; agents never run it
+    ├── check.sh                     # is the record consistent, and does the project pass? Used by the Stop hook and CI
+    ├── sdd-bar.sh                   # hashing and scope rules shared by the two above
     ├── protected-paths.txt          # the files that decide what passes; deny rules and CODEOWNERS come from it
     ├── init.sh
     ├── run-tests.sh
     ├── run-lint.sh
+    ├── run-acceptance.sh            # executable acceptance tests, by path
     ├── render-spec.sh               # spec renderer (POSIX sh, no runtime needed)
     ├── render-spec.ps1              # same renderer for Windows PowerShell
     ├── validate-sdd-structure.sh
@@ -205,26 +231,19 @@ Create the project `AGENTS.md` from `templates/AGENTS.md.template`. Every suppor
 
 If Claude Code is one of the project's harnesses (primary or additional), also create `CLAUDE.md` from `templates/CLAUDE.md.template`: a two-line stub whose first line is `@AGENTS.md`. Claude Code expands the import at launch and never loads `AGENTS.md` twice. If the project already has a `CLAUDE.md` with content, move its project-specific content into `AGENTS.md` (ask before dropping anything) and leave only the stub.
 
-`AGENTS.md` must be concise and project-specific. It should contain:
+Every session loads `AGENTS.md`, so it holds only what the agent can't learn from the code: the summary, the exact commands, one sentence per hard rule with its reason ("because …"), and pointers. When you fill it:
 
-- project summary;
-- build/test/lint commands;
-- SDD workflow policy;
-- status transitions;
-- human approval policy;
-- where specs, tasks and history live;
-- how to invoke the SDD skill in this harness;
-- when not to use SDD;
-- protected files or risky areas;
-- the spec render command (`{{RENDER_COMMAND}}` → `sh scripts/render-spec.sh`; Windows teams without `sh` run `scripts/render-spec.ps1` with the same argument) and a pointer to the `sdd-update` skill;
-- the session skills `bro` and `closing`, named with the harness's skill invocation.
+- `{{SDD_POLICY}}`, `{{SDD_SKIP_POLICY}}`, `{{HUMAN_APPROVAL_POLICY}}` and `{{GIT_POLICY}}`: a few sentences each, from the answers to `questions.md` §§1, 2, 8 and 22.7. The git policy names who reviews and who merges. The approval policy names who approves, and whether `approve <slug>` works in the chat ("Hooks" below).
+- `{{PROJECT_RULES}}`: one bullet per answer that is a rule for the agent and isn't enforced by a path list, such as "Don't change the public API without asking, because clients pin to it", or which MCP actions need permission. Delete the line if there are none. If the developer didn't give a reason, ask for it; don't invent one.
+- `{{OPTIONAL_SKILLS_LIST}}`: one bullet per installed pack, indented like the skills above it, or delete the line.
+- Leave out folder trees, step-by-step procedures, anything a tool already checks, advice to "be thorough", capitals for emphasis, and notes for maintainers. Which hooks are enabled goes in `<harness-dir>/hooks/README.md`; protected paths go in `scripts/protected-paths.txt`.
+- When you merge an existing instruction file, apply the same list, show the developer what you would drop, and drop it only with their approval.
 
 Harness placeholders in the template:
 
 - `{{HARNESS_DIR}}` → the primary harness directory (e.g. `.claude`, `.cursor`, `.opencode`, `.agents`; for Codex use `.agents` for skill paths and `.codex` for agent paths).
 - `{{SKILL_INVOCATION}}` → the harness's skill invocation from the mapping table (e.g. `/sdd-workflow` in Claude Code and Antigravity, `$sdd-workflow` in Codex, `/` then the skill name in Cursor, the `skill` tool in OpenCode). List every harness the project uses, e.g. "`/sdd-workflow` in Claude Code, `$sdd-workflow` in Codex".
-- `{{CONTEXT_COMMANDS}}` → the harness's context inspection/compaction commands (e.g. `/context` and `/compact` in Claude Code, `/compact` in Codex and OpenCode), or "start a new conversation" where none exists.
-- `{{HARNESS_NOTES}}` → one short paragraph per harness in use that states anything that deviates from the reference layout: the role fallback line when the harness has no subagents ("read the role file and act as that role in the main conversation"), the skill-loading line when it has no skill support, or `None.` when nothing deviates.
+- `{{HARNESS_NOTES}}` → one short paragraph per harness in use that states anything that deviates from the reference layout: the role fallback line when the harness has no subagents ("read the role file and act as that role in the main conversation"), the skill-loading line when it has no skill support. Delete the line when nothing deviates.
 
 Do not put the full theory of SDD into `AGENTS.md`. Put long procedures in the project skill.
 
@@ -253,12 +272,14 @@ Copy and adapt the five role files into the harness's agents directory (`<harnes
 
 The **body** of each file is the role and is copied unchanged apart from project adaptations (commands, paths, policies). The **frontmatter** is packaging and takes the harness's format (`reference/harness-primitives.md`, "Subagents"):
 
-- Claude Code: keep `name`, `description`, `tools` as shipped.
+- Claude Code: keep `name`, `description`, `tools` as shipped. `leader` and `reviewer` ship without `Edit` and `Write`; don't add them back.
 - Cursor: `name`, `description`; replace `tools:` with `readonly: true` for `leader` and `reviewer`.
-- OpenCode: `description`, `mode: subagent`; express the tool restriction as `permission:` (`edit: deny`, `bash: deny` for `leader`; `edit: deny` for `reviewer`).
+- OpenCode: `description`, `mode: subagent`; deny the tools: in V2 a `permissions` list with `{action: edit, resource: "*", effect: deny}`, plus the same for `shell` in `leader`; in V1 `permission:` with `edit: deny`, plus `bash: deny` in `leader`. V2 reads the V1 form too.
 - Antigravity: `name`, `description`, `subagent: true`; map `tools:` to the harness's tool names or omit it.
-- Codex CLI: one `.toml` per role with `name`, `description`, `developer_instructions = """<the markdown body>"""`, and `sandbox_mode = "read-only"` for `leader` and `reviewer`.
+- Codex CLI: one `.toml` per role with `name`, `description`, `developer_instructions = """<the markdown body>"""`. A `sandbox_mode` in this file has no effect, so for `leader` and `reviewer` start the instructions with "Do not edit files."
 - A harness without subagents: keep the markdown files as role definitions under `<harness-dir>/agents/` and add the role-fallback line to `{{HARNESS_NOTES}}` in `AGENTS.md`.
+
+`leader` and `reviewer` are read-only in every harness (in Codex by instruction only), and the main conversation writes `review.md` and the task status from the reviewer's report. `reviewer` keeps a shell to run checks, and in most harnesses a shell can still write: that part is enforced by instruction, plus `scripts/check.sh record` for approved specs and scope.
 
 Verify the frontmatter fields against the installed harness version before finalizing; if the harness ignores unknown keys, keeping the kit's fields is acceptable.
 
@@ -268,7 +289,7 @@ If the project already has agents with these names, merge carefully or ask befor
 
 ### Optional browser tester
 
-Only if the developer chose option 2 in `questions.md` §18, copy and adapt `agents/optional/browser-tester.md` to `<harness-dir>/agents/browser-tester` in the harness's agent format. Where the harness supports per-agent MCP declarations (Claude Code `mcpServers` frontmatter, Codex `[mcp_servers.<name>]` in the agent TOML), the Playwright MCP stays declared inline in the agent — do not add it to the project MCP config (see `mcps/playwright-policy.md`). Where it does not (Cursor, OpenCode, Antigravity), declare it in the harness's MCP config file and keep the agent's rules about when it may be used. Vendor that policy to `<harness-dir>/reference/playwright-policy.md` and rewrite the agent's link to it per "Referenced policy files" below. Verify the MCP declaration syntax and the Playwright launch command against the installed harness version before finalizing the file. For option 3, record the setup reference in the project's docs without configuring anything.
+Only if the developer chose option 2 in `questions.md` §18, copy and adapt `agents/optional/browser-tester.md` to `<harness-dir>/agents/browser-tester` in the harness's agent format. Where the harness supports per-agent MCP declarations (Claude Code `mcpServers` frontmatter), the Playwright MCP stays declared inline in the agent — do not add it to the project MCP config (see `mcps/playwright-policy.md`). Where it does not (Codex, Cursor, OpenCode, Antigravity), declare it in the harness's MCP config file and keep the agent's rules about when it may be used. Vendor that policy to `<harness-dir>/reference/playwright-policy.md` and rewrite the agent's link to it per "Referenced policy files" below. Verify the MCP declaration syntax and the Playwright launch command against the installed harness version before finalizing the file. For option 3, record the setup reference in the project's docs without configuring anything.
 
 ### Skill
 
@@ -279,7 +300,7 @@ Copy and adapt the full `skills/sdd-workflow/` directory into the harness's skil
                                           # .cursor/skills/ for Cursor, .opencode/skills/ for OpenCode
 ```
 
-The `SKILL.md` format is the same in every supported harness; copy it unchanged apart from project adaptations. Cursor, OpenCode and Codex also read `.agents/skills/`, so a project used with several of them can hold one copy there; Claude Code reads only `.claude/skills/`. If the harness has no skill support, install the folder anyway and add the skill-loading line to `{{HARNESS_NOTES}}` in `AGENTS.md`.
+The `SKILL.md` format is the same in every supported harness; copy it unchanged apart from project adaptations. In `review-checklist.md`, replace `{{WORST_FAILURE}}` with the one-sentence answer from `questions.md` §7, ending in a period. Cursor, OpenCode and Codex also read `.agents/skills/`, so a project used with several of them can hold one copy there; Claude Code reads only `.claude/skills/`. If the harness has no skill support, install the folder anyway and add the skill-loading line to `{{HARNESS_NOTES}}` in `AGENTS.md`.
 
 This skill contains the full multi-step SDD procedure. Keep `AGENTS.md` short and use the skill for operational detail.
 
@@ -293,7 +314,7 @@ The core skills (`sdd-workflow`, `sdd-update`, `bro`, `closing`) are always inst
 
 - For each selected pack, copy `skills/optional/<name>/` to `<harness-dir>/skills/<name>/` and adapt placeholders and project-specific details (commands, paths, doc locations). If the pack links a kit policy (`reference/*.md` or `mcps/playwright-policy.md`), vendor it and rewrite the link per "Referenced policy files" below. Exception: `run-and-verify` is generated from a template, not copied — see "Run and verify skill" below.
 - If `failure-learning` is selected, also copy `templates/memory/failure-learning-entry.md` to `<harness-dir>/skills/failure-learning/entry-template.md` (the skill references it), keeping its placeholder tokens — entries are instantiated per lesson, not during onboarding. Memory scope rules come from `reference/memory-policy.md`: project memory by default, never a global write without explicit approval.
-- If `git-discipline` is selected, also copy `templates/git/` (commit-message, PR-description, and release-note templates) to `<harness-dir>/skills/git-discipline/templates/`, adapt them to the `questions.md` §8 git-policy answers (commit convention, task-reference format, changelog categories), and delete the generator-notes comments from the adapted copies.
+- If `git-discipline` is selected, also copy `templates/git/` (commit-message, PR-description, and release-note templates) to `<harness-dir>/skills/git-discipline/templates/`, adapt them to the `questions.md` §8 git-policy answers (commit convention, issue-reference format, changelog categories; keep the `Unit:` line as it is, because `scripts/check.sh` reads it), and delete the generator-notes comments from the adapted copies.
 - If `decision-log` is selected, also create the decision files the developer chose in `questions.md` §17 from the kit's templates: `decisions/architecture-decisions.template.md`, `decisions/rejected-options.template.md`, `decisions/workflow-decisions.template.md` → `decisions/<name>.md`. If the project already uses `docs/adr/`, architecture decisions stay there in the project's existing format — do not create a competing file. Record the chosen locations in `decisions/answers.md` and adapt the installed skill to them.
 - If the repository clearly indicates applicability (e.g. a frontend for `ui-qa` and `spec-from-screenshot`), suggest the pack — but install only on confirmation.
 - Record installed and declined packs in `decisions/answers.md`.
@@ -377,7 +398,7 @@ The onboarding-time reading material (`reference/sdd-theory.md`, `harness-engine
 The kit is versioned (`VERSION`, `CHANGELOG.md`, git tags). Every install gets the self-update skill and an install manifest so the harness can be updated when the kit publishes a new version:
 
 1. Copy `skills/sdd-update/SKILL.md` to `<harness-dir>/skills/sdd-update/SKILL.md`, filling its `{{KIT_REPO_URL}}` placeholder with the kit's git URL (ask the developer if unknown; recording a local path instead is acceptable).
-2. As the **last** generation step (after every other file is written), create `<harness-dir>/sdd-kit-manifest.json` following `templates/sdd-kit-manifest.schema.md`: kit version, install date, the `harness` block (primary harness, its directory, instruction file, additional harness directories), and one record per installed file with its kit source path, the SHA-256 of the kit source, the installed path, the SHA-256 of the installed copy, and `adapted: true|false` (`false` only for files copied byte-for-byte). This manifest is what lets the `sdd-update` skill distinguish verbatim assets from adapted files, detect local edits, and find every harness directory to refresh.
+2. As the **last** generation step (after every other file is written, the deny rules included, because it records their file's hash), create `<harness-dir>/sdd-kit-manifest.json` following `templates/sdd-kit-manifest.schema.md`: kit version, install date, the `harness` block (primary harness, its directory, instruction file, additional harness directories), `instruction_audit` with today's date and the model running the onboarding, and one record per installed file with its kit source path, the SHA-256 of the kit source, the installed path, the SHA-256 of the installed copy, and `adapted: true|false` (`false` only for files copied byte-for-byte). This manifest is what lets the `sdd-update` skill distinguish verbatim assets from adapted files, detect local edits, and find every harness directory to refresh.
 
 ### Onboarding decisions record
 
@@ -385,13 +406,31 @@ Create `decisions/answers.md` in the target project from `decisions/answers.temp
 
 If the `decision-log` pack was selected, the additional decision files are created alongside it — see "Optional skill packs" above.
 
+### Approval and check scripts (always installed)
+
+Copy these three verbatim to the project's `scripts/`, keeping the executable bit:
+
+```text
+scripts/approve.sh   # run by the developer, or by the approval hook; writes specs/<slug>/approval.json
+scripts/check.sh     # record: the approval record and scope; all: also the project's lint, tests and acceptance tests
+scripts/sdd-bar.sh   # shared by both; not run on its own
+```
+
+- They need bash, git and `jq` (Git Bash or WSL on Windows), and have no PowerShell version, so that hashing has one implementation. If the team can't provide them, tell the developer that approvals can't be recorded or checked, and stop until they decide.
+- The paths are fixed: hooks, CI, deny rules and other scripts call them by name. If the project already has a file with one of these names, ask the developer to rename theirs; don't merge or overwrite it.
+- They are protected paths. Install them before the deny rules ("Protected paths and deny rules" below).
+
 ### Test and lint scripts
 
-Generate `scripts/run-tests.sh` and `scripts/run-lint.sh` from `scripts/run-tests.sh.template` and `scripts/run-lint.sh.template`, filling `{{TEST_COMMAND}}` / `{{LINT_COMMAND}}` from the §7 command answers.
+Generate `scripts/run-tests.sh`, `scripts/run-lint.sh` and `scripts/run-acceptance.sh` from their `.template` files in the kit's `scripts/`, filling `{{TEST_COMMAND}}` / `{{LINT_COMMAND}}` / `{{ACCEPTANCE_COMMAND}}` from the §7 command answers.
+
+- `{{ACCEPTANCE_COMMAND}}` must accept test paths as trailing arguments. If the tool can't, wrap it in a small script that does.
+- `{{TEST_COMMAND}}` must leave the acceptance-test root out (an ignore flag or the tool's config). Otherwise the tests of a spec waiting for approval, which are expected to fail, break CI for everyone.
+- Fill `{{ACCEPTANCE_TEST_ROOT}}` in the commands section of the project's `AGENTS.md`, and add the kinds of test to that comment.
 
 - These scripts carry no-op guards: they exit 0 cleanly when the command is empty, a `TODO: ...` string, or an unreplaced placeholder, and when the named toolchain binary is not on `PATH`. This keeps them safe to wire into hooks before the toolchain or sources exist.
 - On a greenfield/plan-only repo, leave the command empty or as `TODO: ask the developer` rather than inventing one — the guard handles it (see "Greenfield and plan-only repositories"). Never invent a command.
-- Because the no-op state relies on these placeholders, an unresolved `{{TEST_COMMAND}}`/`{{LINT_COMMAND}}` left in these two scripts is acceptable and is not a Phase 5 placeholder failure.
+- Because the no-op state relies on these placeholders, an unresolved `{{TEST_COMMAND}}`/`{{LINT_COMMAND}}`/`{{ACCEPTANCE_COMMAND}}` left in these scripts is acceptable and is not a Phase 5 placeholder failure.
 
 ### Hooks
 
@@ -414,6 +453,16 @@ Do not enable tool-running hooks (such as `run-tests-after-edit`) before the too
 
 If the developer approves hooks, copy the required hook scripts into `scripts/` or `<harness-dir>/hooks/` (unchanged — the adapter block is part of the script), create the harness's wiring from `hooks/settings-snippets.md`, verify event names and payload fields against the installed harness version, and document the enabled hooks in `<harness-dir>/hooks/README.md` (from `templates/.claude/hooks/README.md.template`, filling `{{HARNESS_NAME}}` and `{{HOOK_WIRING_FILE}}`).
 
+**The Stop hook** (`questions.md` §9, item 2): copy `hooks/examples/on-stop.sh` to `<harness-dir>/hooks/` and wire it to the harness's stop event (`hooks/settings-snippets.md`, "Check before stopping"). Only Claude Code's stop event is verified. In another harness, verify the event first, or leave the hook out and record that only CI runs the check. Set `SDD_CHECK_ALL=1` only if the developer asked for lint and tests at local Stop.
+
+**Approval by word** (`questions.md` §9, item 8) is the one mutating hook. If the developer enables it, do all of the following for each harness that supports it (Claude Code, Codex, Cursor):
+
+- Copy `hooks/examples/approve-by-word/approve-by-word.sh` and wire it to the prompt-submit event (`hooks/settings-snippets.md`, "Approval by word").
+- Add the nested-headless deny rules to every installed harness (next section).
+- In the `AGENTS.md` approval policy (`{{HUMAN_APPROVAL_POLICY}}`), say that `approve <slug>` in the chat works.
+
+If the developer declines, or the harness has no usable prompt event, the policy says to approve with `scripts/approve.sh <slug>` only, and agents offer only the command at the gate.
+
 Prefer hooks for deterministic constraints such as:
 
 - blocking implementation before spec approval;
@@ -421,21 +470,44 @@ Prefer hooks for deterministic constraints such as:
 - preventing dangerous shell commands;
 - validating task state transitions.
 
+### CI check (optional)
+
+Only if the developer chose it (`questions.md` §11.8):
+
+- **GitHub Actions:** write `.github/workflows/sdd-check.yml` from `templates/ci/github/sdd-check.yml.template`. Confirm the current major version of `actions/checkout`.
+- **GitLab CI:** write `.gitlab-ci.yml` from `templates/ci/gitlab/.gitlab-ci.yml.template`. If the file exists, show the developer the job and add only that.
+- **Another host:** adapt from those two, and say that the result is untested. The job must run on every pull request with full git history, run `bash scripts/check.sh all`, and set `SDD_BASE_REF` to the target branch (for example `origin/main`) and make that ref available, because `check.sh` detects the target only on GitHub Actions and GitLab CI. The source branch must be checked out by name, or every commit must carry its `Unit:` line.
+
+Fill the setup placeholder with the steps that install the toolchain of `scripts/run-*.sh`, or delete its line. In CI those scripts fail when the tool is missing; an unset or `TODO` command is still skipped. Never add a skip condition or a deploy secret. Record the host in `decisions/answers.md`, and the file in `scripts/protected-paths.txt` as below.
+
+### Cloud instructions (optional)
+
+Only if the developer uses cloud sessions or CI runs for SDD tasks (`questions.md` §22). Write `<harness-dir>/cloud-instructions.md` from `templates/cloud-instructions.md.template`:
+
+- `{{DEFAULT_BRANCH}}`: the branch pull requests target.
+- `{{CLOUD_OFF_LIMITS}}`: other areas a cloud run must not touch, one bullet each with its reason, or delete the line.
+- `{{CLOUD_ALLOWED_OUTSIDE}}`: what a run may do outside the repository without asking, or delete it.
+- Delete the installer notes at the top.
+
+Then tell the developer where to paste it; you can't do it for them. In Claude Code: Project settings > General > Project instructions (at most 16,000 characters, checked 2026-12-30). A cloud session outside a project has no such field: paste it at the start of the task. For other harnesses, check their docs.
+
+Recommend one repository per session. In Claude Code, the repository's hooks and deny rules load only then, and never in a Project thread. If CI (`questions.md` §11.8) was declined, say that nothing enforces the rules in those sessions (`reference/autonomy-policy.md` § What reaches which session).
+
 ### Protected paths and deny rules
 
 Write `scripts/protected-paths.txt` from `scripts/protected-paths.txt.template`:
 
 - Fill `{{HARNESS_PROTECTED_PATHS}}` with the block of every installed harness (`reference/harness-primitives.md`, "Protected paths and deny rules"). If hook scripts went into `scripts/` instead of `<harness-dir>/hooks/`, list them one by one.
-- Fill `{{CODEOWNERS_PATH}}` and `{{CI_WORKFLOW_PATH}}`, or delete a line the project does not have.
+- Fill `{{CODEOWNERS_PATH}}` and `{{CI_WORKFLOW_PATH}}` (`/.github/workflows/sdd-check.yml` or `/.gitlab-ci.yml`), or delete a line the project does not have.
 - Fill `{{ACCEPTANCE_TEST_ROOT}}` with the acceptance-test root (`questions.md` §7) and keep its `[review-only]` tag.
 - Append the extra paths from `questions.md` §11, in the same format. Never list secret files.
 
 Then generate, from that list:
 
-1. **CODEOWNERS**, when the developer chose a code host (`questions.md` §11). Use `templates/github/CODEOWNERS.template`: one line per entry, the pattern unchanged, followed by the owners.
-2. **Deny rules for every installed harness**, as in the table: one path rule per entry without `[review-only]`, plus the fixed rules (discard, merge, publish/deploy, approve, local settings, secret reads). For Claude Code, start from `templates/.claude/settings.json.template`, whose `deny` list holds the defaults. Write a "verify" cell only after checking it against the installed version. Otherwise record "deny rules: not available in `<harness>`".
+1. **CODEOWNERS**, when the developer chose a code host (`questions.md` §11). Use `templates/github/CODEOWNERS.template`: one line per entry, the pattern unchanged, followed by the owners. In an existing file, add these lines after the project's own rules, because the last matching line wins; `check.sh record` reports a later line that changes the owners of a protected path. Fill the high-risk block with the paths from `questions.md` §11.10, in the same pattern format, and keep both markers. If the developer named high-risk paths but has no code host, write a root `CODEOWNERS` anyway: `check.sh` reads the block from it.
+2. **Deny rules for every installed harness**, as in the table: one path rule per entry without `[review-only]`, plus the fixed rules (discard, merge, publish/deploy, approve, local settings, secret reads). When the approval hook is installed in any harness, also add the nested-headless rules for each harness that has it, to every installed harness. For Claude Code, start from `templates/.claude/settings.json.template`, whose `deny` list holds the defaults. Write a "verify" cell only after checking it against the installed version. Otherwise record "deny rules: not available in `<harness>`".
 
-**Write the deny rules last, in one edit per harness file, after every other file of the installation.** They take effect at once and would block the rest of the installation: the hook scripts, the settings file, and `scripts/check.sh` itself. Ask the developer first (`questions.md` §11.5). If they decline, record it in `decisions/answers.md`. `check.sh record` then reports the missing rules as blocked on a human until someone adds them.
+**Write the deny rules last, in one edit per harness file, after every other file of the installation except the manifest.** They take effect at once and would block the rest of the installation: the hook scripts, the settings file, and `scripts/check.sh` itself. Ask the developer first (`questions.md` §11.5). If they decline, record it in `decisions/answers.md`. `check.sh record` then reports the missing rules as blocked on a human until someone adds them.
 
 Phase 5 confirms the result: `scripts/check.sh record` must report no protected-paths drift.
 
@@ -458,7 +530,7 @@ After writing files:
 1. Run `scripts/validate-sdd-structure.sh` if safe (or `scripts/validate-sdd-structure.ps1` on Windows-primary teams without bash/`jq`), with `SDD_HARNESS_DIR` set to the primary harness directory when it is not `.claude`.
 2. Run `scripts/init.sh` if safe.
 3. Run the configured test command if the developer approved running tests.
-4. Verify all generated files have no unresolved placeholders (Markdown and HTML). Exceptions: (a) per-instance template files (`*.template` under any `templates/` directory) keep their `{{PLACEHOLDER}}` tokens by design — this covers the spec templates under `<harness-dir>/skills/sdd-workflow/templates/` and the git templates under `<harness-dir>/skills/git-discipline/templates/` (`validate-sdd-structure.sh` applies the same exemption); (b) `scripts/run-tests.sh`/`run-lint.sh` may keep an unresolved `{{TEST_COMMAND}}`/`{{LINT_COMMAND}}` on a greenfield repo where the command is intentionally unknown — the no-op guard treats that as "skip cleanly" (see "Test and lint scripts").
+4. Verify all generated files have no unresolved placeholders (Markdown and HTML). Exceptions: (a) per-instance template files (`*.template` under any `templates/` directory) keep their `{{PLACEHOLDER}}` tokens by design — this covers the spec templates under `<harness-dir>/skills/sdd-workflow/templates/` and the git templates under `<harness-dir>/skills/git-discipline/templates/` (`validate-sdd-structure.sh` applies the same exemption); (b) `scripts/run-tests.sh`/`run-lint.sh`/`run-acceptance.sh` may keep an unresolved `{{TEST_COMMAND}}`/`{{LINT_COMMAND}}`/`{{ACCEPTANCE_COMMAND}}` on a greenfield repo where the command is intentionally unknown — the no-op guard treats that as "skip cleanly" (see "Test and lint scripts").
 5. Verify the project `AGENTS.md` points to `<harness-dir>/skills/sdd-workflow/SKILL.md`, names the harness's skill invocation, and — when Claude Code is one of the harnesses — that `CLAUDE.md` is the import stub whose first line is `@AGENTS.md`.
 6. Verify that task statuses in `tasks.json` match the configured state machine.
 7. Verify the project map exists at the configured location and is linked from `AGENTS.md`, or that a TODO records that generation was deferred.
@@ -467,7 +539,14 @@ After writing files:
 10. Verify the renderer works: run `sh scripts/render-spec.sh` against a template-instantiated sample spec folder (or the first real spec) and confirm `specs/<feature-slug>/spec.html` is produced without errors (Windows without `sh`: `scripts/render-spec.ps1`); confirm the `.gitignore` entries for rendered HTML and `specs/**/feedback.md` exist (unless the developer chose to commit rendered HTML).
 11. Verify `<harness-dir>/sdd-kit-manifest.json` exists, parses as JSON, records the kit version and the `harness` block, and covers the installed files (including copies in additional harness directories); verify `<harness-dir>/skills/sdd-update/SKILL.md` exists with no unresolved placeholders, and that `<harness-dir>/skills/bro/SKILL.md` and `<harness-dir>/skills/closing/SKILL.md` exist.
 12. Run `scripts/check.sh record` and confirm it reports nothing about `scripts/protected-paths.txt`, deny rules or CODEOWNERS. A declined deny-rule step shows up here as blocked on a human; that is expected and recorded.
-13. Run the structure validator with the harness directory set when it is not `.claude`: `SDD_HARNESS_DIR=<harness-dir> scripts/validate-sdd-structure.sh` (the PowerShell port takes the same variable). Verify that no installed file names a harness the project does not use, and that no installed file (other than per-harness tables) assumes one harness's commands.
+13. Prove that the enforcement works: run `bash <kit>/scripts/smoke-test.sh <project>` and show the developer its output. It copies the project to a temp folder, adds a made-up task there, and checks the exit codes of `check.sh`, the approval gate, `on-stop.sh` and the approval hook. It never changes the project and never prints an approval code. A `FAIL` line means a rule isn't enforced: fix the cause before finishing. A `skip` line names a hook that isn't installed: confirm that the developer declined it. The script calls the hooks directly, so it doesn't prove that the harness runs them. For the approval hook, step 14 does.
+14. If the approval-by-word hook is enabled, prove it in a live session with a throwaway task in the target repository (a spec folder made from the templates, removed afterwards). The developer types the phrases; never pipe a payload into the hook yourself, because you would see the code:
+    - `approve <slug>` blocks the message and shows a code;
+    - `approve <slug> <code>` writes a record that `scripts/check.sh record` accepts;
+    - an unknown slug, a wrong code, and a code reused after a spec edit are each blocked and write nothing.
+
+    Then search the harness's transcript and prompt-history files for the code. Claude Code always saves it in the session transcript, so always add its `Read` rules (`reference/harness-primitives.md` § Protected paths and deny rules). For any other harness, if the code is there, add `Read` deny rules on those **files** (the session transcripts, the prompt-history file), never on the folder that also holds the harness's project memory, and report what you added. These rules guard against accidents only: a shell command can still read the files.
+15. Run the structure validator with the harness directory set when it is not `.claude`: `SDD_HARNESS_DIR=<harness-dir> scripts/validate-sdd-structure.sh` (the PowerShell port takes the same variable). Verify that no installed file names a harness the project does not use, and that no installed file (other than per-harness tables) assumes one harness's commands.
 
 ## Phase 6 — Final onboarding summary
 
@@ -477,9 +556,14 @@ At the end, report:
 - files modified;
 - the harness(es) installed for and their directories;
 - hooks enabled or left disabled;
+- the smoke test's result, with any check that was skipped and what couldn't be checked;
 - MCPs configured or left unconfigured;
 - project-specific commands detected;
 - open TODOs;
+- the branch-protection checklist for the project's code host (`templates/ci/branch-protection.md`), printed in full with the default branch filled in, for a human to apply. Never change host settings yourself. Say that until it is applied, nothing blocks a merge;
+- the permission settings to turn on (`questions.md` §22.5–22.6), with the exact setting for each installed harness from `reference/autonomy-policy.md` § Permission posture. They are personal settings: the developer applies them, you never do. If the developer has old allow rules, point to § Stale allow rules;
+- if cloud instructions were written: where to paste them, and that it must be repeated when the file changes;
+- that sessions must start at the repository root: in Claude Code, deny rules and hooks are read from the folder the session starts in;
 - the first command/prompt the developer should use to start an SDD task.
 
 ## Explicit non-goals

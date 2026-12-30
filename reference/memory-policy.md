@@ -73,7 +73,7 @@ Memory entries use the format in `templates/memory/failure-learning-entry.md`: t
 
 ## Relationship to the failure-learning skill
 
-The optional `failure-learning` pack (`skills/optional/failure-learning/SKILL.md`) implements this policy for implementation mistakes: it drafts the entry, shows the confirmation prompt, and writes only where the developer chose. The advisory hook examples under `hooks/examples/failure-learning/` may *suggest* running the skill; they never write memory themselves.
+The optional `failure-learning` pack (`skills/optional/failure-learning/SKILL.md`) implements this policy for implementation mistakes: it drafts the entry, shows the confirmation prompt, and writes only where the developer chose. Its periodic pass turns repeated review findings and reverts into checks, so that fewer lessons need memory at all. The advisory hook examples under `hooks/examples/failure-learning/` may *suggest* running the skill; they never write memory themselves.
 
 ## Closing
 

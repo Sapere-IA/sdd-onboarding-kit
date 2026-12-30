@@ -17,6 +17,7 @@ Written by onboarding as the **last** generation step, and rewritten by the `sdd
       { "name": "codex", "dirs": [".codex", ".agents"] }
     ]
   },
+  "instruction_audit": { "date": "YYYY-MM-DD", "model": "<model name>" },
   "files": [
     {
       "installed_path": ".claude/skills/sdd-workflow/templates/spec.css",
@@ -46,6 +47,8 @@ Written by onboarding as the **last** generation step, and rewritten by the `sdd
 Field rules:
 
 - `harness.primary` — one of `claude-code`, `codex`, `cursor`, `opencode`, `antigravity`, or a free-form name for another harness; `harness.dir` is `<harness-dir>`; `harness.instruction_files` lists the generated instruction files (`AGENTS.md`, plus `CLAUDE.md` when Claude Code is used); `harness.additional` lists every other harness installed for, with its directories. The `sdd-update` skill uses this block to find every copy to refresh. A manifest without the block (installs before 2.1.0) means `claude-code` / `.claude`.
+
+- `instruction_audit` — when the project's instruction files were last checked, and for which model. Onboarding sets it, because it has just written them against the same list; if the model name isn't known, it leaves the field out. After that only the `sdd-update` skill's instruction audit changes it, and an update keeps it as it is. A missing field means the audit is due.
 
 - `adapted: false` — the file was copied byte-for-byte from the kit (`kit_sha256 == installed_sha256`). The `sdd-update` skill may refresh it mechanically **iff** its current hash still equals `installed_sha256`; otherwise the developer edited it locally and must be asked.
 - `adapted: true` — the file was generated or adapted for the project (placeholders filled, content merged, or converted to the harness's agent format such as Codex TOML). The `sdd-update` skill never overwrites it mechanically; changes are merged with developer approval, guided by the changelog.

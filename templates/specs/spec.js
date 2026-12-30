@@ -888,6 +888,7 @@
       '<div class="verdict" role="group" aria-label="Verdict">' +
       '<button type="button" class="seg" data-verdict="approve">Approve</button>' +
       '<button type="button" class="seg" data-verdict="request_changes">Request changes</button></div>' +
+      '<button type="button" class="btn btn-ghost fbbar-phrase" data-act="phrase" title="Approving is a chat phrase or a command, not this page. Click to copy.">approve ' + escapeHtml(slug) + '</button>' +
       '<button type="button" class="btn btn-ghost" data-act="note">Note</button>' +
       '<span class="spacer"></span>' +
       '<button type="button" class="btn btn-ghost" data-act="reset" title="Clear all feedback">Reset</button>' +
@@ -913,7 +914,15 @@
       var b = e.target.closest('button');
       if (!b) return;
       var v = b.getAttribute('data-verdict');
-      if (v) { state.verdict = state.verdict === v ? 'none' : v; saveState(); return; }
+      if (v) {
+        state.verdict = state.verdict === v ? 'none' : v;
+        saveState();
+        if (state.verdict === 'approve') {
+          say('Approving is not this file: send <code>approve ' + escapeHtml(slug) + '</code> as the whole chat message (click it to copy), ' +
+            'or run <code>scripts/approve.sh ' + escapeHtml(slug) + '</code> in a terminal.');
+        }
+        return;
+      }
       var act = b.getAttribute('data-act');
       var md = feedbackMarkdown(slug, order);
       if (act === 'note') { noteBox.hidden = !noteBox.hidden; if (!noteBox.hidden) noteArea.focus(); }
@@ -929,6 +938,17 @@
         } else { fallbackCopy(md); done(); }
       }
       if (act === 'save') saveFile(md, slug, say);
+      if (act === 'phrase') {
+        var phrase = 'approve ' + slug;
+        var tell = function () {
+          say('Copied <code>' + escapeHtml(phrase) + '</code>. To approve, send it as the whole chat message, then type the line with the code it shows you. ' +
+            'Without the approval hook, run <code>scripts/approve.sh ' + escapeHtml(slug) + '</code> in a terminal. ' +
+            'The Approve button only marks this feedback; it does not approve the spec.');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(phrase).then(tell, function () { fallbackCopy(phrase); tell(); });
+        } else { fallbackCopy(phrase); tell(); }
+      }
     });
 
     listeners.push(function () {

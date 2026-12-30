@@ -24,6 +24,8 @@
 <!-- Notes for the generator (delete before use):
 - Build this from the task's review.md when it exists (git-discipline
   skill: reviewer-output mapping) instead of re-deriving.
+- Checks run lists every check that still fails, with the reason; write
+  "All pass" only when they do.
 - Review status must not claim more than the review supports — if review
   is pending, say "review pending", never imply approval.
 - Safety notes cover: high-risk review record, visual verification,

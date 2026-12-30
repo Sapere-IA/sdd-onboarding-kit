@@ -14,7 +14,7 @@ Answer three questions before the session ends:
 2. Are the durable artifacts and memory files up to date with what actually happened?
 3. If a new session with empty context opened this repo, could it continue from here?
 
-Chat history is lost; the artifacts are the record (`reference/session-recovery.md`, and the "Session recovery" rule in `AGENTS.md`). This skill closes the gap between the two.
+Chat history is lost; the artifacts are the record (`reference/session-recovery.md`, and the rule in `AGENTS.md` that files win over a session summary). This skill closes the gap between the two.
 
 **Invoking this skill is the developer's approval** to update project memory, commit the session's work and push it, as described in steps 3, 7 and 8. Do not ask again whether to commit, push or update memory; do it and report. The developer can narrow this in the invocation (`no push`, `no commit`); the project's git policy and the limits below still apply.
 
@@ -46,7 +46,7 @@ For each item, compare what the file says with what happened:
 - Update subtask markers, spec text, open questions, assumptions and review notes directly.
 - Task state transitions follow the SDD workflow. Set `human_approved` only when `specs/<slug>/approval.json` holds a record; an approving feedback file or chat message is not one, so list the approval line from `task-state-machine.md` § Approval as the next action. Never write `approval.json`. Set `done` only after the reviewer's approval.
 - Memory writes and decision-log entries: the invocation counts as the developer's choice of **project memory** under the memory policy (`reference/memory-policy.md` § Closing). Write project-scoped entries (decision logs, `AGENTS.md` facts that changed, the harness's project memory if the project uses one) without asking, and list the exact text of each in the report. Never write global memory from this skill: list a project-independent lesson as a proposal instead.
-- Re-render any spec whose markdown changed (render command in `AGENTS.md`).
+- Re-render any spec whose markdown changed: `sh scripts/render-spec.sh specs/<slug>/` (Windows without `sh`: `scripts/render-spec.ps1`).
 
 ### 4. Write the handoff
 
@@ -82,7 +82,7 @@ Closing checklist
 A fresh session can resume from: <file and section>
 ```
 
-Explain every ✗ in one line.
+Explain every ✗ in one line. If the `failure-learning` skill is installed and `decisions/failure-learnings.md` has no `Last pass:` line, or one older than 4 weeks, add one line suggesting its periodic pass; don't run it from here.
 
 ### 7. Commit
 

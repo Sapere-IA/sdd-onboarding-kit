@@ -71,12 +71,18 @@ $requiredFiles = @(
   "$skillsDir/sdd-workflow/templates/design.md.template",
   "$skillsDir/sdd-workflow/templates/tasks.md.template",
   "$skillsDir/sdd-workflow/templates/review.md.template",
+  "$skillsDir/sdd-workflow/templates/acceptance-tests.md.template",
   "$skillsDir/bro/SKILL.md",
   "$skillsDir/closing/SKILL.md",
   'tasks.json',
   'history.md',
   'scripts/run-tests.sh',
   'scripts/run-lint.sh',
+  'scripts/run-acceptance.sh',
+  'scripts/approve.sh',
+  'scripts/check.sh',
+  'scripts/sdd-bar.sh',
+  'scripts/protected-paths.txt',
   'scripts/render-spec.sh'
 )
 $requiredDirs = @(

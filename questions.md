@@ -16,8 +16,9 @@ Before walking the sections, offer the profile in one question: *"Apply the reco
 - **External MCPs disabled** unless explicitly opted in (§10).
 - **Autonomy disabled** except documented read-only monitoring with explicit stop conditions (§22).
 - **Git mutations require explicit permission** — no commit/push/merge unless asked (§8).
+- **Automatic permission mode recommended**, and a sandbox when the machine holds sensitive data; the developer turns them on. The developer reviews and merges (§22).
 
-If the developer accepts the profile, ask only: §0 harness (when not obvious from the environment), the §7 commands (never inferable safely), §11 protected files, §1 SDD scope, and any section they flag as a deviation. Record the acceptance in `decisions/answers.md`.
+If the developer accepts the profile, ask only: §0 harness (when not obvious from the environment), the §7 commands and worst failure (never inferable safely), §11 protected files, §1 SDD scope, and any section they flag as a deviation. Record the acceptance in `decisions/answers.md`.
 
 ## 0. Harness
 
@@ -38,7 +39,7 @@ Record the primary harness, its directory, and every additional harness director
 ## 1. Scope of SDD
 
 1. Should SDD apply to every feature, or only tasks explicitly marked with `sdd: true`?
-2. Which kinds of tasks are too small for SDD?
+2. Which kinds of tasks are too small for SDD? (Never a change to a protected or high-risk path: §11 decides those by path.)
 3. Should bug fixes use the same SDD flow, a lighter flow, or no SDD?
 4. Should documentation-only changes require specs?
 5. Should emergency/hotfix work bypass SDD? If yes, how should it be marked?
@@ -130,13 +131,17 @@ Questions:
 6. Should tests be written before implementation, during implementation, or after implementation?
 7. Should reviewer reject code if no tests were added?
 8. Should a task ever be marked `done` with failing tests?
+9. Where do executable acceptance tests live? (Default: `tests/acceptance/`, or the project's end-to-end folder.) The agent writes them with the spec, before approval, and approval locks them. They need their own folder: it goes into `scripts/protected-paths.txt` as `[review-only]`.
+10. Which kinds fit this project: end-to-end, property-based, old-versus-new comparison, API-level? With which tool?
+11. What command runs acceptance tests when given file or folder paths? The command in 1 must leave that folder out, because the tests of a spec waiting for approval are expected to fail.
+12. What is the worst failure a change could cause in this project? One sentence, for example "a customer sees another customer's data" or "an invoice is sent with a wrong total". Suggest one from the repository and confirm it. The reviewer looks for it first and always treats it as blocking.
 
 ## 8. Git policy
 
 1. Should the agent create one branch per SDD feature?
-2. What branch naming convention should be used?
+2. What branch naming convention should be used? (Default: `<kind>/<task-id>-<slug>`, for example `feat/TASK-012-add-login`. `scripts/check.sh` finds the task from a branch that ends in `-<slug>`, or is `<kind>/<slug>`, when no commit names it. With another convention, the commits must.)
 3. Should the agent commit after each task, after each spec, or only at the end?
-4. Should commit messages reference task IDs?
+4. Any commit message convention (types, issue references)? Commits for an SDD task always end with `Unit: <task id>`, because `scripts/check.sh` reads it to find the approved scope; this line is not optional.
 5. Should the agent open pull requests?
 6. Should the agent avoid git operations entirely unless explicitly requested?
 
@@ -153,6 +158,7 @@ Potential hooks:
 5. Block destructive shell commands.
 6. Validate task state transitions.
 7. Notify when the agent is waiting for human approval.
+8. Approval by word (`hooks/examples/approve-by-word/`): the developer approves by typing `approve <slug>` in the chat, then the one-time code the hook shows them. It is the only kit hook that writes project files: the approval record, plus a pending file in the temp directory. Default: recommended for Claude Code, Codex and Cursor. OpenCode and Antigravity have no usable prompt event, so there the developer approves with `scripts/approve.sh`. Enabling it also adds deny rules on starting a nested headless agent (`claude -p`, `codex exec`, …) to every installed harness.
 
 Hook support depends on the harness (`reference/harness-primitives.md`): Claude Code and Codex share the same hook format; Cursor and Antigravity have their own `hooks.json`; OpenCode needs a small JavaScript plugin; other harnesses may have none, in which case the rules stay instruction-only. The kit's hook scripts work unchanged in every harness that has hooks; only the wiring differs (`hooks/settings-snippets.md`).
 
@@ -163,7 +169,9 @@ Questions:
 - Should hooks fail closed or warn only?
 - Does every development environment have bash and `jq` available (on Windows: Git Bash or WSL)? If not, should hooks fail open (warn and allow) or fail closed (block) when `jq` is missing?
 
-Default for tool-running hooks (2 and 3): leave them disabled until the toolchain and sources exist. On a greenfield or plan-only repo they fire on every edit with nothing meaningful to run. The generated `run-tests.sh`/`run-lint.sh` no-op cleanly in that state, but the better default is to install these hooks disabled and enable them once there is code and a confirmed command.
+Defaults: recommend 1, 2, 6 and 8. The Stop hook (2) is safe from the first day: locally it runs only the kit's own record check.
+
+Default for hooks that run the project's tools (3, and lint and tests at local Stop): leave them disabled until the toolchain and sources exist. On a greenfield or plan-only repo they fire on every edit with nothing meaningful to run. The generated `run-tests.sh`/`run-lint.sh` no-op cleanly in that state, but the better default is to install these hooks disabled and enable them once there is code and a confirmed command.
 
 ## 10. MCPs
 
@@ -202,6 +210,10 @@ Questions:
 5. May the installer write the deny rules now? They are written last and take effect immediately. (Default: yes, for the harnesses whose rule format is verified.)
 6. Should generated files be excluded from SDD review?
 7. Should the agent avoid modifying public APIs without explicit approval?
+8. Install the CI check? It runs `scripts/check.sh all` on every pull request, and it is the only layer that reaches every session. (Default: yes when the project has a code host.) For which host: GitHub Actions, GitLab CI, or another one, adapted from those two?
+9. If yes: which toolchain and dependencies must the job install, and which services do the tests need? Never deploy secrets.
+10. Which paths are high-risk: the agent may edit them, but a mistake there is expensive? Typical: authentication, payments, public API contracts, data deletion. Suggest them from the repository. They go into a marked block in CODEOWNERS (a root `CODEOWNERS` file works as a plain list when there is no code host). A change there always needs an approved spec and the adversarial second pass, however small it is. Files the agent must never edit belong in question 1 instead.
+11. Does one person work alone on this repository, and does merging deploy? (Decides whether the branch rules can require an approval.) The installer prints the branch-protection checklist; a human applies it.
 
 ## 12. Documentation and history
 
@@ -349,7 +361,7 @@ Notes:
   agent) — but install only on confirmation.
 - Option 2 installs `agents/optional/browser-tester.md` with the
   Playwright MCP declared inline in the agent where the harness supports
-  per-agent MCPs (Claude Code, Codex) — the main conversation never gets
+  per-agent MCPs (Claude Code) — the main conversation never gets
   browser tools; elsewhere it goes into the harness MCP config with the
   same usage rules (see `mcps/playwright-policy.md`).
 - Option 3 records the setup reference from `mcps/playwright-policy.md`
@@ -392,7 +404,8 @@ SDD reviewer; rungs 1–2 of the escalation ladder use included features
 only.
 
 1. Keep deep review recommended (not required) for the high-risk
-   categories? (Default: yes — recommended; the reviewer records which
+   categories? High-risk paths (§11) always require the second pass.
+   (Default: yes — recommended; the reviewer records which
    rungs ran.)
 2. Should any category *require* the adversarial second pass (rung 2)
    instead of just recommending it? (Default: no; common stricter
@@ -401,7 +414,7 @@ only.
    review) ever be used? (Default: only with explicit developer
    approval per invocation; never assumed available.)
 
-## 22. Autonomy
+## 22. Autonomy and permissions
 
 Policy: `reference/autonomy-policy.md`. Autonomy is controlled
 execution, not blanket permission; no autonomous workflow can advance
@@ -415,6 +428,26 @@ SDD state or mark work complete.
 3. Any relaxation beyond read-only monitoring requires a recorded
    entry in `decisions/workflow-decisions.md` — who may approve it?
    (Default: the developer, per workflow.)
+4. Will agents work on SDD tasks in cloud sessions or CI runs? (Default:
+   no.) If yes, the installer writes `<harness-dir>/cloud-instructions.md`
+   to paste into the cloud project. Ask also:
+   - Is there anything they must not touch, besides the protected paths?
+     Why?
+   - What may they do outside the repository without asking? (Default:
+     nothing.)
+5. Which permission mode will the developers use? (Default: the automatic
+   mode of each harness, where a classifier or a sandbox decides instead of
+   a prompt for every action; never a full bypass. The setting per harness is
+   in the policy, § Permission posture.) It is a personal setting: the
+   installer recommends it in the final summary and doesn't write it.
+6. Does the machine hold sensitive data or credentials, or will the agent
+   read untrusted content? If yes, recommend the harness's sandbox, and say
+   what it doesn't cover. (Default: no sandbox beyond what the harness turns
+   on itself.) Ask; never open files to find out.
+7. Who reviews the pull requests, and who merges them? (Default: the
+   developer does both; an agent never merges.) If §11.11 says that one
+   person works alone, state the default and confirm. The answer goes into
+   the git policy in `AGENTS.md`.
 
 ## 23. Session recovery
 

@@ -5,8 +5,19 @@
 # owners review every change to the files that decide what passes, including
 # approval records and kit updates.
 #
+# The last matching line wins: keep other rules that match these paths above them.
+#
 # Location: .github/CODEOWNERS (GitHub), CODEOWNERS or .gitlab/CODEOWNERS
 # (GitLab). Code-owner review takes effect only once the branch rules require
 # it (see the branch-protection checklist the installer printed).
 
 {{PROTECTED_PATHS_CODEOWNERS_LINES}}
+
+# High-risk paths. Agents may edit them, but only through an approved SDD task,
+# and the review always includes the adversarial second pass. Same patterns as
+# the list: a leading "/", "*" within one segment, "/**" only at the end.
+# `scripts/check.sh record` reads the lines between the two markers; keep both
+# markers even when there are no lines.
+# sdd high-risk: begin
+{{HIGH_RISK_CODEOWNERS_LINES}}
+# sdd high-risk: end

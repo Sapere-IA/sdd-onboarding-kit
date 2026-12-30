@@ -34,7 +34,7 @@ want the extra they describe; the others are net-new.
 | `git-discipline` | Clean branches, commits, and PR descriptions without risky git actions. | Net-new. |
 | `decision-log` | Record durable architectural/workflow decisions. | Net-new. |
 | `documentation-update` | Update affected documentation after review, before done. | The doc phase already runs via the always-installed `documenter` agent; this adds the same procedure as a **standalone, invokable/customizable skill**. |
-| `failure-learning` | Propose a reusable lesson after a meaningful mistake. | Proposing lessons is already on by default in the profile; this adds a **structured skill + entry template** for capturing the lesson as a memory entry. |
+| `failure-learning` | Propose a reusable lesson after a meaningful mistake; every few weeks, turn repeated findings and reverts into checks. | Proposing lessons is already on by default in the profile; this adds a **structured skill + entry template** for capturing the lesson as a memory entry, and the **periodic pass**. |
 | `ui-qa` | Verify UI changes against spec acceptance criteria. | Net-new. |
 | `spec-from-screenshot` | Turn screenshots, mockups, and visual evidence into structured spec material. | Net-new. |
 | `goblin-mode` | Run one SDD task unattended, on a `pre-authorized` approval record the developer writes, through review, docs, done, feature branch, push and PR, then close the session. | Net-new. **Relaxes the autonomy policy** for that skill only (recorded exception in `reference/autonomy-policy.md`); install only on an explicit request. |

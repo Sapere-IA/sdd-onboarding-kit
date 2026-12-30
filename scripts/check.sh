@@ -7,10 +7,13 @@
 #   record (default)  the kit's own checks; never runs project code:
 #     - structure (scripts/validate-sdd-structure.sh, when installed);
 #     - scripts/protected-paths.txt is well formed, and its deny rules
-#       (.claude/settings.json) and CODEOWNERS lines are all present;
-#     - every task with work, or approved and not done, has an approval record
+#       (.claude/settings.json) and CODEOWNERS lines are all present, and no
+#       later CODEOWNERS line takes a protected path from its owners;
+#     - every task with work, approved, or done in this change has an approval record
 #       in specs/<slug>/approval.json, and its spec still matches the hashes;
 #     - changed files stay inside the approved scope of the tasks they belong to;
+#     - a change to a high-risk path (the marked block in CODEOWNERS) belongs to
+#       an SDD task, however small it is;
 #     - every REQ-… in requirements.md is named in acceptance-tests.md
 #       (a test, or a recorded deferral);
 #     - no unfilled {{PLACEHOLDER}} in AGENTS.md, tasks.json, history.md,
@@ -20,20 +23,31 @@
 #                     run-acceptance.sh. Runs project code: CI and cloud
 #                     sessions always; locally only when the developer opted in.
 #
+#                     run-acceptance.sh gets the § Executable tests paths of
+#                     the tasks in progress, in review or done. Tests of tasks
+#                     waiting for approval are expected to fail and don't run.
+#
 # Which changes, and which tasks they belong to:
 #   - with a base (--base REF, $SDD_BASE_REF, or the PR/MR target in GitHub
 #     Actions / GitLab CI): everything changed since the merge base, including
 #     uncommitted files; tasks named by "Unit: <id or slug>" commit trailers,
 #     else by the branch name <kind>/<id>-<slug>;
 #   - without one (local): uncommitted changes; tasks named by the branch, else
-#     the tasks tasks.json marks human_approved or in_progress.
+#     the tasks tasks.json marks human_approved, in_progress or review, and
+#     those set to done since the last commit.
+#   Done tasks: one that became done in this change gets every check. One that
+#   was already done at the merge base is skipped (it may predate approval
+#   records), so it can't cover new work, unless this change adds a new approval
+#   record for it: approve it again or use a new task. Locally,
+#   where a branch keeps getting fixes after done, its record is checked if it
+#   has one.
 #   Not work: anything under specs/, tasks.json, history.md, decisions/, the
 #   instruction files (AGENTS.md, CLAUDE.md: closing updates them), and the
 #   paths listed in any acceptance-tests.md § Executable tests.
 #
 # Exit: 0 pass · 1 a failure the agent can fix · 3 blocked on a human (no
-# approval, the spec changed after approval, or a protected file needs a fix). 3 wins over 1; both lists
-# are printed. Requires bash, git and jq; shares its rules with
+# approval, the spec changed after approval, a high-risk path changed without a
+# task, or a protected file needs a fix). 3 wins over 1; both lists are printed. Requires bash, git and jq; shares its rules with
 # scripts/approve.sh through scripts/sdd-bar.sh. Protected path.
 
 set -uo pipefail
@@ -134,10 +148,7 @@ EOF
   for d in .codex .cursor .opencode .agents; do
     [ -d "$d" ] && note "$d: deny rules are not checked for this harness yet (verify them by hand)."
   done
-  owners=""
-  for f in .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS .gitlab/CODEOWNERS; do
-    if [ -f "$f" ]; then owners="$f"; break; fi
-  done
+  owners=$(sdd_codeowners || true)
   if [ -z "$owners" ]; then
     note "no CODEOWNERS file: changes to protected paths need no code-owner review."
   else
@@ -149,6 +160,17 @@ EOF
 $PROT
 EOF
     [ -z "$miss" ] || human "$owners has no owner line for these scripts/protected-paths.txt entries:$miss"
+    over=$(git ls-files | sdd_owners_overridden "$owners" "$PROT")
+    [ -z "$over" ] || human "in $owners the last matching line wins, and a later line changes the owners of these protected paths: $(printf '%s' "$over" | paste -sd';' - | sed 's/;/; /g'). Move the protected-path lines below it."
+  fi
+fi
+
+# ---- high-risk paths: the marked block in CODEOWNERS ----
+RISKY=""
+if owners=$(sdd_codeowners); then
+  if ! RISKY=$(sdd_high_risk "$owners" 2>&1); then
+    human "the high-risk block of $owners is malformed: $(printf '%s' "$RISKY" | tr '\n' ' ')"
+    RISKY=""
   fi
 fi
 
@@ -185,6 +207,18 @@ else
   CHANGED=$(git ls-files -co --exclude-standard | LC_ALL=C sort -u)
 fi
 
+# slug <TAB> status at the merge base (or the last commit, without a base).
+OLD=$(git show "${mb:-HEAD}:tasks.json" 2>/dev/null \
+  | jq -r '.tasks[]? | [(.slug // ""), (.status // "")] | @tsv' 2>/dev/null | tr -d '\r' || true)
+# True when this change appended an approval record to file $1.
+approved_again() {
+  local before after
+  after=$(jq -r 'if type == "array" then length else 0 end' "$1" 2>/dev/null || echo 0)
+  before=$(git show "${mb:-HEAD}:$1" 2>/dev/null | jq -r 'if type == "array" then length else 0 end' 2>/dev/null || true)
+  [ "${after:-0}" -gt "${before:-0}" ]
+}
+was_done() { printf '%s\n' "$OLD" | grep -qxF "$1"$'\t'"done"; }
+
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 UNITS=""
 if [ -n "$trailers" ]; then
@@ -203,16 +237,24 @@ if [ -z "$UNITS" ] && [ -n "$branch" ] && [ "$branch" != "HEAD" ]; then
   [ -z "$UNITS" ] || UNITS="$UNITS"$'\n'
 fi
 if [ -z "$UNITS" ] && [ -z "$base" ]; then
-  UNITS=$(printf '%s\n' "$TASKS" | awk -F'\t' '$3 == "human_approved" || $3 == "in_progress" { print $2 }')
-  [ -z "$UNITS" ] || UNITS="$UNITS"$'\n'
+  while IFS=$'\t' read -r _ slug status _; do
+    case "$status" in
+      human_approved|in_progress|review) UNITS="$UNITS$slug"$'\n' ;;
+      done) [ -z "$OLD" ] || was_done "$slug" || UNITS="$UNITS$slug"$'\n' ;;
+    esac
+  done <<EOF
+$TASKS
+EOF
 fi
 UNITS=$(printf '%s' "$UNITS" | sed '/^$/d' | LC_ALL=C sort -u)
 
 # Paths that are never work: specs, state, history, decisions, instruction files, test paths.
-TEST_PATHS=""
-while IFS=$'\t' read -r _ slug _ dir; do
+TEST_PATHS="" ACC_PATHS=""
+while IFS=$'\t' read -r _ slug status dir; do
   [ -n "$slug" ] && [ -f "$dir/acceptance-tests.md" ] || continue
-  TEST_PATHS="$TEST_PATHS$(sdd_test_paths "$dir/acceptance-tests.md" | grep -v '^!BAD ' || true)"$'\n'
+  paths=$(sdd_test_paths "$dir/acceptance-tests.md" | grep -v '^!BAD ' || true)
+  TEST_PATHS="$TEST_PATHS$paths"$'\n'
+  case "$status" in in_progress|review|done) ACC_PATHS="$ACC_PATHS$paths"$'\n' ;; esac
 done <<EOF
 $TASKS
 EOF
@@ -240,8 +282,23 @@ is_unit() { printf '%s\n' "$UNITS" | grep -qxF "$1"; }
 SCOPE="" PRE_AUTH_WIDE=false
 while IFS=$'\t' read -r id slug status dir; do
   [ -n "$slug" ] || continue
-  [ "$status" = "done" ] && continue
   rec="$dir/approval.json"
+  named=false
+  if is_unit "$slug" && [ -n "$WORK" ]; then named=true; fi
+  finished=false
+  if [ "$status" = "done" ]; then
+    if was_done "$slug"; then
+      $named || continue
+      if [ -n "$base" ] && ! approved_again "$rec"; then
+        human "$slug ($id): this change has work for it, but the task was already done before this change, so its approval doesn't cover new work. Reopen it (spec_draft, then a new approval) or name another task. $(approve_line "$slug")"
+        continue
+      fi
+      [ -f "$rec" ] || continue
+    elif [ -z "$OLD" ] && ! $named; then
+      continue  # tasks.json is new here: imported history, not work of this change
+    fi
+    finished=true
+  fi
   has_record=false
   if [ -f "$rec" ]; then
     if jq -e 'type == "array" and length > 0 and all(.[]; type == "object" and (.hashes | type) == "object" and (.scope | type) == "array")' "$rec" >/dev/null 2>&1; then
@@ -251,10 +308,8 @@ while IFS=$'\t' read -r id slug status dir; do
       continue
     fi
   fi
-  active=false
+  active=$finished
   case "$status" in human_approved|in_progress|review) active=true ;; esac
-  named=false
-  if is_unit "$slug" && [ -n "$WORK" ]; then named=true; fi
 
   if $active || $named; then
     if ! $has_record; then
@@ -290,7 +345,7 @@ while IFS=$'\t' read -r id slug status dir; do
   fi
 
   case "$status" in
-    spec_ready|human_approved|in_progress|review)
+    spec_ready|human_approved|in_progress|review|done)
       if [ -f "$dir/requirements.md" ]; then
         for req in $(LC_ALL=C grep -oE '^REQ-[A-Za-z0-9_-]*[A-Za-z0-9]:' "$dir/requirements.md" | tr -d ':' | LC_ALL=C sort -u); do
           if [ ! -f "$dir/acceptance-tests.md" ] || ! LC_ALL=C grep -qE "(^|[^A-Za-z0-9-])$req([^A-Za-z0-9-]|$)" "$dir/acceptance-tests.md"; then
@@ -303,6 +358,21 @@ while IFS=$'\t' read -r id slug status dir; do
 done <<EOF
 $TASKS
 EOF
+
+# ---- high-risk paths need a task, whatever the change was classified as ----
+if [ -n "$WORK" ] && [ -n "$RISKY" ]; then
+  HIT=""
+  while IFS= read -r f; do
+    if [ -n "$f" ] && sdd_path_in "$f" "$RISKY"; then HIT="$HIT $f"; fi
+  done <<EOF
+$WORK
+EOF
+  if [ -n "$HIT" ] && [ -z "$UNITS" ]; then
+    human "high-risk paths changed without an SDD task:$HIT. SDD can't be skipped for these paths: create the task and its spec, get it approved, and name it in the commits ('Unit: <task id>')."
+  elif [ -n "$HIT" ]; then
+    note "high-risk paths changed:$HIT. The review needs the adversarial second pass, recorded in review.md."
+  fi
+fi
 
 # ---- scope ----
 if [ -n "$WORK" ]; then
@@ -323,6 +393,9 @@ if [ -n "$WORK" ]; then
 $WORK
 EOF
     if [ -n "$OUT" ]; then
+      case "$OUT " in
+        *"/sdd-kit-manifest.json "*) note "this change also carries an SDD kit update. If the update sits on its own branch, don't undo its files: merge that branch first, or until then compare with it (--base <update branch>)." ;;
+      esac
       fix "out of scope for $(printf '%s' "$UNITS" | paste -sd, - | sed 's/,/, /g'):$OUT. Undo these edits by editing the files back, or, if the work needs them, stop and ask for a new approval with a wider scope (add them to design.md § Files to change). Never widen the scope yourself."
     fi
   fi
@@ -346,8 +419,20 @@ if [ "$mode" = "all" ]; then
     for step in run-lint run-tests run-build run-acceptance; do
       [ -f "scripts/$step.sh" ] || continue
       ran=true
+      args=()
+      if [ "$step" = "run-acceptance" ]; then
+        while IFS= read -r p; do
+          if [ -n "$p" ] && [ -e "$p" ]; then args+=("$p"); fi
+        done <<EOF
+$(printf '%s' "$ACC_PATHS" | LC_ALL=C sort -u)
+EOF
+        if [ "${#args[@]}" -eq 0 ]; then
+          note "scripts/run-acceptance.sh not run: no task in progress, in review or done lists executable tests."
+          continue
+        fi
+      fi
       echo "== scripts/$step.sh"
-      bash "scripts/$step.sh"
+      bash "scripts/$step.sh" ${args[@]+"${args[@]}"}
       rc=$?
       [ "$rc" -eq 0 ] || fix "scripts/$step.sh failed (exit $rc); see its output above."
     done

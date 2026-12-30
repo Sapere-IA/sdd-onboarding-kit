@@ -171,3 +171,20 @@ hooks/examples/spec-drift/README.md
 ```
 
 `DRIFT_MODE=warn` (default) warns; `DRIFT_MODE=block` denies the edit until the file is in `design.md` and the changed spec is approved again. Start in warn mode.
+
+## 10. Approval by word (mutating, opt-in)
+
+Purpose: let the developer approve a spec from the chat. `approve <slug>` (or `pre-authorize <slug>`) as the whole message is blocked and shows only the developer a summary, the scope, short hashes and a one-time code. `approve <slug> <code>` then runs `scripts/approve.sh --via prompt`, which writes the same record as the command. The code keeps scheduled tasks, loops, subagent reports and other sessions from approving: those prompts fire the same event.
+
+It is the only kit hook that writes project files (`specs/<slug>/approval.json`, plus a pending file in the temp directory). Enable it only when the developer says yes, together with the nested-headless deny rules (`reference/harness-primitives.md` § Protected paths and deny rules). Without it, the developer approves with the command.
+
+Recommended event:
+
+- `UserPromptSubmit` (Claude Code, Codex); `beforeSubmitPrompt` (Cursor). OpenCode and Antigravity have no usable prompt event.
+
+Script and details:
+
+```text
+hooks/examples/approve-by-word/approve-by-word.sh
+hooks/examples/approve-by-word/README.md
+```

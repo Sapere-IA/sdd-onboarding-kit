@@ -47,8 +47,8 @@ The phase uses task fields, not extra states.
 4. Append the task summary to `history.md` if the project uses it.
 5. Report which docs were updated and which were judged unaffected, so the
    reviewer can re-check.
-6. Set `documentation_status: "updated"` only after the report; the
-   reviewer's re-check gates `done`.
+6. Leave `documentation_status` at `pending`. The main conversation sets
+   it to `updated` after the reviewer's re-check, which gates `done`.
 
 ## Output artifact
 

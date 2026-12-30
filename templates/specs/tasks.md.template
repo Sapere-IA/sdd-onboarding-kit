@@ -3,7 +3,6 @@ doc: tasks
 title: Tasks — {{FEATURE_TITLE}}
 task_id: {{TASK_ID}}
 feature_slug: {{FEATURE_SLUG}}
-status: spec_draft
 ---
 
 ## Tasks

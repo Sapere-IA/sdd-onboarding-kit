@@ -86,8 +86,8 @@ Return a UI QA checklist the reviewer can paste into `review.md`:
 ## Version note
 
 The `mcpServers` frontmatter syntax is Claude Code's (verified 2026-06); Codex
-agents declare the same server as `[mcp_servers.playwright]` in the agent TOML;
-Cursor, OpenCode and Antigravity have no per-agent MCPs — declare it in the
+(which ignores `mcp_servers` in an agent file, 2026-12-30), Cursor, OpenCode
+and Antigravity have no per-agent MCPs — declare it in the
 harness MCP config instead and keep this agent's rules (see
 `reference/harness-primitives.md`). The Playwright MCP launch command
 (`npx -y @playwright/mcp@latest`) was verified against the Playwright MCP docs

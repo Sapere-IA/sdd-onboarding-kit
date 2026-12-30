@@ -25,8 +25,8 @@ Load the minimum context needed for the current step, keep durable knowledge in 
 | --- | --- | --- | --- |
 | Claude Code | `/context` | `/compact [focus instructions]` | `/clear` |
 | Codex CLI | `/status` | `/compact` | `/new` |
-| Cursor | context indicator in the chat UI | summarize from the chat UI / new chat | new chat |
-| OpenCode | session view | `/compact` (alias `/summarize`) | `/new` (alias `/clear`) |
+| Cursor (terminal: `/context`, `/compact`) | context indicator in the chat UI | summarize from the chat UI / new chat | new chat |
+| OpenCode | session view | `/compact` | `/new` (alias `/clear`) |
 | Antigravity | conversation view | no compaction command documented — start a new conversation | new conversation |
 
 Names verified on 2026-09-27; re-verify against the installed version. Recommend inspecting usage when:
