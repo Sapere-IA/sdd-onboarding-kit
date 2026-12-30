@@ -65,7 +65,7 @@ Never autonomous, regardless of stop conditions or permission mode:
 - Payment, authentication, or security-relevant changes.
 - Merging PRs.
 - Pushing to protected branches.
-- Editing protected files (the project's `AGENTS.md` protected list).
+- Editing protected files (`scripts/protected-paths.txt`).
 - **Marking a task `done`** — or any SDD status advance — without the
   reviewer and the documentation phase having run with a human
   checkpoint.

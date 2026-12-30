@@ -207,26 +207,19 @@ Create the project `AGENTS.md` from `templates/AGENTS.md.template`. Every suppor
 
 If Claude Code is one of the project's harnesses (primary or additional), also create `CLAUDE.md` from `templates/CLAUDE.md.template`: a two-line stub whose first line is `@AGENTS.md`. Claude Code expands the import at launch and never loads `AGENTS.md` twice. If the project already has a `CLAUDE.md` with content, move its project-specific content into `AGENTS.md` (ask before dropping anything) and leave only the stub.
 
-`AGENTS.md` must be concise and project-specific. It should contain:
+Every session loads `AGENTS.md`, so it holds only what the agent can't learn from the code: the summary, the exact commands, one sentence per hard rule with its reason ("because …"), and pointers. When you fill it:
 
-- project summary;
-- build/test/lint commands;
-- SDD workflow policy;
-- status transitions;
-- human approval policy;
-- where specs, tasks and history live;
-- how to invoke the SDD skill in this harness;
-- when not to use SDD;
-- protected files or risky areas;
-- the spec render command (`{{RENDER_COMMAND}}` → `sh scripts/render-spec.sh`; Windows teams without `sh` run `scripts/render-spec.ps1` with the same argument) and a pointer to the `sdd-update` skill;
-- the session skills `bro` and `closing`, named with the harness's skill invocation.
+- `{{SDD_POLICY}}`, `{{SDD_SKIP_POLICY}}`, `{{HUMAN_APPROVAL_POLICY}}` and `{{GIT_POLICY}}`: a few sentences each, from the answers to `questions.md` §§1, 2 and 8. The approval policy names who approves, and whether `approve <slug>` works in the chat ("Hooks" below).
+- `{{PROJECT_RULES}}`: one bullet per answer that is a rule for the agent and isn't enforced by a path list, such as "Don't change the public API without asking, because clients pin to it", or which MCP actions need permission. Delete the line if there are none. If the developer didn't give a reason, ask for it; don't invent one.
+- `{{OPTIONAL_SKILLS_LIST}}`: one bullet per installed pack, indented like the skills above it, or delete the line.
+- Leave out folder trees, step-by-step procedures, anything a tool already checks, advice to "be thorough", capitals for emphasis, and notes for maintainers. Which hooks are enabled goes in `<harness-dir>/hooks/README.md`; protected paths go in `scripts/protected-paths.txt`.
+- When you merge an existing instruction file, apply the same list, show the developer what you would drop, and drop it only with their approval.
 
 Harness placeholders in the template:
 
 - `{{HARNESS_DIR}}` → the primary harness directory (e.g. `.claude`, `.cursor`, `.opencode`, `.agents`; for Codex use `.agents` for skill paths and `.codex` for agent paths).
 - `{{SKILL_INVOCATION}}` → the harness's skill invocation from the mapping table (e.g. `/sdd-workflow` in Claude Code and Antigravity, `$sdd-workflow` in Codex, `/` then the skill name in Cursor, the `skill` tool in OpenCode). List every harness the project uses, e.g. "`/sdd-workflow` in Claude Code, `$sdd-workflow` in Codex".
-- `{{CONTEXT_COMMANDS}}` → the harness's context inspection/compaction commands (e.g. `/context` and `/compact` in Claude Code, `/compact` in Codex and OpenCode), or "start a new conversation" where none exists.
-- `{{HARNESS_NOTES}}` → one short paragraph per harness in use that states anything that deviates from the reference layout: the role fallback line when the harness has no subagents ("read the role file and act as that role in the main conversation"), the skill-loading line when it has no skill support, or `None.` when nothing deviates.
+- `{{HARNESS_NOTES}}` → one short paragraph per harness in use that states anything that deviates from the reference layout: the role fallback line when the harness has no subagents ("read the role file and act as that role in the main conversation"), the skill-loading line when it has no skill support. Delete the line when nothing deviates.
 
 Do not put the full theory of SDD into `AGENTS.md`. Put long procedures in the project skill.
 
@@ -395,7 +388,7 @@ Generate `scripts/run-tests.sh`, `scripts/run-lint.sh` and `scripts/run-acceptan
 
 - `{{ACCEPTANCE_COMMAND}}` must accept test paths as trailing arguments. If the tool can't, wrap it in a small script that does.
 - `{{TEST_COMMAND}}` must leave the acceptance-test root out (an ignore flag or the tool's config). Otherwise the tests of a spec waiting for approval, which are expected to fail, break CI for everyone.
-- Write the acceptance-test root, its command and the kinds of test into the commands section of the project's `AGENTS.md`.
+- Fill `{{ACCEPTANCE_TEST_ROOT}}` in the commands section of the project's `AGENTS.md`, and add the kinds of test to that comment.
 
 - These scripts carry no-op guards: they exit 0 cleanly when the command is empty, a `TODO: ...` string, or an unreplaced placeholder, and when the named toolchain binary is not on `PATH`. This keeps them safe to wire into hooks before the toolchain or sources exist.
 - On a greenfield/plan-only repo, leave the command empty or as `TODO: ask the developer` rather than inventing one — the guard handles it (see "Greenfield and plan-only repositories"). Never invent a command.
