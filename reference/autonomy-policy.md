@@ -131,6 +131,7 @@ policy requires, and the exception is narrow:
   protected files, memory or decision-log writes (propose-only), and any
   open question about data loss or protected areas — the run stops instead.
 - Bounds are declared in the skill: 3 consecutive fix attempts per failure,
+  one review round (review, fixes, one re-review of what changed),
   immediate stop on hook or permission denial.
 
 ## Permission posture

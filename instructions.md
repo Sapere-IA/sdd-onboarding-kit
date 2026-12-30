@@ -283,7 +283,7 @@ Copy and adapt the full `skills/sdd-workflow/` directory into the harness's skil
                                           # .cursor/skills/ for Cursor, .opencode/skills/ for OpenCode
 ```
 
-The `SKILL.md` format is the same in every supported harness; copy it unchanged apart from project adaptations. Cursor, OpenCode and Codex also read `.agents/skills/`, so a project used with several of them can hold one copy there; Claude Code reads only `.claude/skills/`. If the harness has no skill support, install the folder anyway and add the skill-loading line to `{{HARNESS_NOTES}}` in `AGENTS.md`.
+The `SKILL.md` format is the same in every supported harness; copy it unchanged apart from project adaptations. In `review-checklist.md`, replace `{{WORST_FAILURE}}` with the one-sentence answer from `questions.md` §7, ending in a period. Cursor, OpenCode and Codex also read `.agents/skills/`, so a project used with several of them can hold one copy there; Claude Code reads only `.claude/skills/`. If the harness has no skill support, install the folder anyway and add the skill-loading line to `{{HARNESS_NOTES}}` in `AGENTS.md`.
 
 This skill contains the full multi-step SDD procedure. Keep `AGENTS.md` short and use the skill for operational detail.
 

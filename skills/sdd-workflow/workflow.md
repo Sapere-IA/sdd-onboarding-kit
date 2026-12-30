@@ -99,7 +99,7 @@ When the report comes back, the main conversation:
 1. Runs any command the reviewer listed as not run, and gives it the output before accepting a decision.
 2. Saves the report as `specs/<feature-slug>/review.md` without changing its decision, verdicts or findings. If it disagrees with a finding, it says so to the reviewer or the developer; it never drops or downgrades one.
 3. Re-renders the spec (`sh scripts/render-spec.sh specs/<feature-slug>/`; Windows: `pwsh scripts/render-spec.ps1 specs/<feature-slug>/`) so the developer reads the current page.
-4. Sends findings to be fixed to the `implementer`, then has the reviewer re-check them. Before `done`, every non-blocking finding is fixed, or deferred with the reviewer's justification in `review.md`.
+4. Sends findings to be fixed to the `implementer`, then has the reviewer re-review once, looking only at the findings and what changed. If a blocking finding is still open after that, it stops and asks the developer; it doesn't start another round. Before `done`, every non-blocking finding except nits is fixed, or deferred with the reviewer's justification in `review.md`.
 
 In a harness without subagents, finish the whole review as the reviewer before writing or fixing anything.
 

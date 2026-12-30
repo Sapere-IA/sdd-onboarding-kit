@@ -2,6 +2,17 @@
 
 The reviewer must validate the implementation against the approved spec.
 
+## How to review
+
+**Worst failure in this project:** {{WORST_FAILURE}} Look for it first. A finding that could cause it is always blocking.
+
+- **Evidence.** Every claim about behavior, in a finding or a verdict, cites `file:line` or a command and its output. Without evidence it is a question, not a finding.
+- **Patterns.** When the same problem appears in several places, write one finding, say it is a pattern, and list the places.
+- **Skip** the contents of lockfiles and generated code, and anything a configured check already reports (formatting, lint, types). Run those checks and record the result instead of repeating them by hand. An unexpected change to a lockfile is still a scope question (§ 3).
+- **Nits** (style or wording, no effect on behavior): at most 5, as `NBK-n: nit: …`. If there are more, add one line with the count. Nits don't need a fix or a deferral before `done`.
+- **Second pass.** Before returning the report, reopen the code behind each finding and try to prove the finding wrong. Keep what holds up. List the rest under "Dropped after checking", one line each with the reason.
+- **One round.** One full review, the fixes, then one re-review. The re-review looks only at the findings and at what changed since the review, and raises no new nits. If a blocking finding is still open after it, stop: the developer decides what happens next. A new full review happens only if the developer asks for one, or if the spec was revised and approved again.
+
 ## 1. Spec completeness
 
 - [ ] `requirements.md` exists.

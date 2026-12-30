@@ -31,7 +31,7 @@ Read:
 
 ## Review checklist
 
-Use `review-checklist.md` in the `sdd-workflow` skill directory.
+Use `review-checklist.md` in the `sdd-workflow` skill directory. Its § How to review sets the rules for evidence, nits, the second pass and the single round.
 
 At minimum, verify:
 
@@ -66,7 +66,7 @@ Include:
 - requirement traceability table;
 - commands run;
 - changed files reviewed;
-- findings;
+- findings, and those dropped after checking;
 - high-risk review record: categories touched (or `None`), which escalation rungs ran (standard / security pass / adversarial pass / paid deep review), and — for high-risk changes — security findings, performance findings, edge cases, reproduction attempts, and the remediation plan;
 - documentation decision: required or not required, with the list of documentation targets (README, API docs, setup docs, changelog/history, ADRs, migration notes, project map, user-facing docs — whichever this task actually affects);
 - decision log proposal: significant decisions settled during implementation or review (architectural choices, rejected alternatives, workflow rules) that should be recorded in the project's decision log, or `None`. Proposed only — never written without developer approval; trivial decisions are not flagged;
@@ -83,8 +83,8 @@ After approving the implementation, decide whether documentation is required, an
 ## Findings and the next state
 
 - **Blocking findings:** the decision is not `approved`. Give the exact correction for each one and the next state.
-- **Non-blocking findings:** each one is either fixed by the implementer or deferred with a justification in `review.md` before `done`. Say which ones you accept as deferred and why. After fixes, re-check the findings and what the fixes changed, then return the updated report.
-- **Next state `done`:** only when every requirement is verified, no finding is unresolved, and documentation is `updated` or `not_required`. List any `tasks.md` item you could not verify as complete.
+- **Non-blocking findings:** each one, except nits, is either fixed by the implementer or deferred with a justification in `review.md` before `done`. Say which ones you accept as deferred and why. After the fixes, re-review once: only the findings and what changed since the review. Return the updated report. If a blocking finding is still open, say that the developer must decide.
+- **Next state `done`:** only when every requirement is verified, no finding other than a nit is unresolved, and documentation is `updated` or `not_required`. List any `tasks.md` item you could not verify as complete.
 
 ## Output
 

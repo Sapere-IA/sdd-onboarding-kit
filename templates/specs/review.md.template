@@ -29,7 +29,7 @@ TODO
 
 ## Findings
 
-<!-- One line each: "BLK-n: …" blocking, "NBK-n: …" non-blocking; "None." when empty. Duplicated or padded spec content is a finding. -->
+<!-- One line each: "BLK-n: …" blocking, "NBK-n: …" non-blocking, "NBK-n: nit: …" for at most 5 nits; "None." when empty. Cite file:line or a command and its output; one finding per pattern, listing the places. End with "Dropped after checking: …" for findings the second pass disproved. Duplicated or padded spec content is a finding. -->
 
 None.
 

@@ -17,7 +17,7 @@ Before walking the sections, offer the profile in one question: *"Apply the reco
 - **Autonomy disabled** except documented read-only monitoring with explicit stop conditions (§22).
 - **Git mutations require explicit permission** — no commit/push/merge unless asked (§8).
 
-If the developer accepts the profile, ask only: §0 harness (when not obvious from the environment), the §7 commands (never inferable safely), §11 protected files, §1 SDD scope, and any section they flag as a deviation. Record the acceptance in `decisions/answers.md`.
+If the developer accepts the profile, ask only: §0 harness (when not obvious from the environment), the §7 commands and worst failure (never inferable safely), §11 protected files, §1 SDD scope, and any section they flag as a deviation. Record the acceptance in `decisions/answers.md`.
 
 ## 0. Harness
 
@@ -133,6 +133,7 @@ Questions:
 9. Where do executable acceptance tests live? (Default: `tests/acceptance/`, or the project's end-to-end folder.) The agent writes them with the spec, before approval, and approval locks them. They need their own folder: it goes into `scripts/protected-paths.txt` as `[review-only]`.
 10. Which kinds fit this project: end-to-end, property-based, old-versus-new comparison, API-level? With which tool?
 11. What command runs acceptance tests when given file or folder paths? The command in 1 must leave that folder out, because the tests of a spec waiting for approval are expected to fail.
+12. What is the worst failure a change could cause in this project? One sentence, for example "a customer sees another customer's data" or "an invoice is sent with a wrong total". Suggest one from the repository and confirm it. The reviewer looks for it first and always treats it as blocking.
 
 ## 8. Git policy
 
