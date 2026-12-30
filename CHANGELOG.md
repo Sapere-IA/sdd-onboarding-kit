@@ -56,9 +56,18 @@ Work since the last release (v4.0.0 on branch `v4`). This is not a release yet: 
 - The `Read` deny rules on Claude Code's session transcripts are tested live: they stop the Read tool from opening one.
 - The installer adds `specs/.gitkeep`: git doesn't store an empty folder, so the check failed in CI on a new project's first pull request.
 
-### Migration
+- `sdd-update` gains the 3.x → 4.0.0 migration, a way to update protected files (the agent stages them, the developer copies them), and a smoke test at the end of every update.
 
-None.
+### Migration (from 3.x)
+
+**Do step 1 before you refresh any other file.** Older versions of `sdd-update` refresh hooks before they run migrations. Here that would block every approved task.
+
+1. Replace `<harness-dir>/skills/sdd-update/SKILL.md` with the new version from the kit, in every harness directory, and fill in the kit URL. Read it again, and follow its § 3.x → 4.0.0 for everything else, including the refreshes.
+2. Tell the developer that approvals given under 3.x don't carry over: each task that is `human_approved`, `in_progress` or `review` needs a new approval, which only they can give. `done` tasks need nothing. Never write a record for them.
+3. In the order that section gives: the new scripts, the skills and roles, a shorter `AGENTS.md`, the specs of unfinished tasks, protected paths with CODEOWNERS and CI, the hooks, and the deny rules last.
+4. Run the kit's `scripts/smoke-test.sh` on the project, then list the tasks to approve.
+
+Requires bash, git and `jq` (Git Bash or WSL on Windows).
 
 ## 3.2.0 — 2026-10-28
 
