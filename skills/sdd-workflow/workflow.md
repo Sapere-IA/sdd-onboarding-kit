@@ -21,6 +21,8 @@ If the developer describes a new feature informally, create a task entry before 
 
 Use project policy from `AGENTS.md` (the project instruction file).
 
+Check the paths first. If the change will touch a path in `scripts/protected-paths.txt` or in the high-risk block of CODEOWNERS (between the `sdd high-risk` markers), SDD applies, whatever the policy says about small tasks. If a change that skipped SDD turns out to need such a path, stop and create the task.
+
 If SDD does not apply, state why and follow the non-SDD workflow.
 
 If SDD applies, continue.
@@ -93,6 +95,8 @@ implementation, or review (architectural choices, rejected alternatives,
 workflow rules) for the decision log — see §9.
 
 The reviewer also checks conciseness: content duplicated within a spec file or across the spec's files, or spec content over the `spec-format.md` budgets, is a finding.
+
+If the change touches a high-risk path, the adversarial second pass is required (`reviewer` agent, item 12). Roles can't call each other, so the main conversation runs the reviewer role again, once per relevant lens (security, correctness and edge cases, performance), each in a fresh context and asked to refute the change. It then gives those findings to the reviewer to check and merge into the one report. This is part of the full review, not a second round.
 
 When the report comes back, the main conversation:
 

@@ -11,6 +11,8 @@
 #     - every task with work, or approved and not done, has an approval record
 #       in specs/<slug>/approval.json, and its spec still matches the hashes;
 #     - changed files stay inside the approved scope of the tasks they belong to;
+#     - a change to a high-risk path (the marked block in CODEOWNERS) belongs to
+#       an SDD task, however small it is;
 #     - every REQ-… in requirements.md is named in acceptance-tests.md
 #       (a test, or a recorded deferral);
 #     - no unfilled {{PLACEHOLDER}} in AGENTS.md, tasks.json, history.md,
@@ -36,8 +38,8 @@
 #   paths listed in any acceptance-tests.md § Executable tests.
 #
 # Exit: 0 pass · 1 a failure the agent can fix · 3 blocked on a human (no
-# approval, the spec changed after approval, or a protected file needs a fix). 3 wins over 1; both lists
-# are printed. Requires bash, git and jq; shares its rules with
+# approval, the spec changed after approval, a high-risk path changed without a
+# task, or a protected file needs a fix). 3 wins over 1; both lists are printed. Requires bash, git and jq; shares its rules with
 # scripts/approve.sh through scripts/sdd-bar.sh. Protected path.
 
 set -uo pipefail
@@ -138,10 +140,7 @@ EOF
   for d in .codex .cursor .opencode .agents; do
     [ -d "$d" ] && note "$d: deny rules are not checked for this harness yet (verify them by hand)."
   done
-  owners=""
-  for f in .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS .gitlab/CODEOWNERS; do
-    if [ -f "$f" ]; then owners="$f"; break; fi
-  done
+  owners=$(sdd_codeowners || true)
   if [ -z "$owners" ]; then
     note "no CODEOWNERS file: changes to protected paths need no code-owner review."
   else
@@ -153,6 +152,15 @@ EOF
 $PROT
 EOF
     [ -z "$miss" ] || human "$owners has no owner line for these scripts/protected-paths.txt entries:$miss"
+  fi
+fi
+
+# ---- high-risk paths: the marked block in CODEOWNERS ----
+RISKY=""
+if owners=$(sdd_codeowners); then
+  if ! RISKY=$(sdd_high_risk "$owners" 2>&1); then
+    human "the high-risk block of $owners is malformed: $(printf '%s' "$RISKY" | tr '\n' ' ')"
+    RISKY=""
   fi
 fi
 
@@ -309,6 +317,21 @@ while IFS=$'\t' read -r id slug status dir; do
 done <<EOF
 $TASKS
 EOF
+
+# ---- high-risk paths need a task, whatever the change was classified as ----
+if [ -n "$WORK" ] && [ -n "$RISKY" ]; then
+  HIT=""
+  while IFS= read -r f; do
+    if [ -n "$f" ] && sdd_path_in "$f" "$RISKY"; then HIT="$HIT $f"; fi
+  done <<EOF
+$WORK
+EOF
+  if [ -n "$HIT" ] && [ -z "$UNITS" ]; then
+    human "high-risk paths changed without an SDD task:$HIT. SDD can't be skipped for these paths: create the task and its spec, get it approved, and name it in the commits ('Unit: <task id>')."
+  elif [ -n "$HIT" ]; then
+    note "high-risk paths changed:$HIT. The review needs the adversarial second pass, recorded in review.md."
+  fi
+fi
 
 # ---- scope ----
 if [ -n "$WORK" ]; then

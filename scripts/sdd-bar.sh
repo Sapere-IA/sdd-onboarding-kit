@@ -202,6 +202,48 @@ sdd_protected() {
   printf '%s' "$out"
 }
 
+# Print the project's CODEOWNERS file, if it has one.
+sdd_codeowners() {
+  local f
+  for f in .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS .gitlab/CODEOWNERS; do
+    if [ -f "$f" ]; then printf '%s' "$f"; return 0; fi
+  done
+  return 1
+}
+
+# Print the high-risk globs of a CODEOWNERS file: the first field of every line
+# between "# sdd high-risk: begin" and "# sdd high-risk: end". Same glob dialect
+# as the protected-paths list. No block prints nothing; a bad line or a missing
+# marker fails.
+sdd_high_risk() {
+  local file="$1" line g n=0 in=false bad=0 out=""
+  while IFS= read -r line || [ -n "$line" ]; do
+    n=$((n + 1))
+    line=$(printf '%s' "$line" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+    case "$line" in
+      '# sdd high-risk: begin') if $in; then sdd_err "$file:$n: second high-risk begin marker."; bad=1; fi; in=true; continue ;;
+      '# sdd high-risk: end') if ! $in; then sdd_err "$file:$n: high-risk end marker without a begin."; bad=1; fi; in=false; continue ;;
+      ''|'#'*) continue ;;
+    esac
+    $in || continue
+    g="${line%%[[:space:]]*}"
+    case "$g" in
+      /*) ;;
+      *) sdd_err "$file:$n: '$g' must start with '/' (root-anchored)."; bad=1; continue ;;
+    esac
+    case "$g" in
+      *'!'*|*'?'*|*'['*|*'{{'*) sdd_err "$file:$n: '$g' uses '!', '?', '[' or a placeholder."; bad=1; continue ;;
+    esac
+    if printf '%s' "${g%/\*\*}" | grep -q '\*\*'; then
+      sdd_err "$file:$n: '$g': '**' is allowed only as a trailing '/**'."; bad=1; continue
+    fi
+    out="$out$g"$'\n'
+  done < "$file"
+  if $in; then sdd_err "$file: the high-risk block has no end marker."; bad=1; fi
+  [ "$bad" -eq 0 ] || return 1
+  printf '%s' "$out"
+}
+
 # Print the deny rule for a protected glob in the reference layout's settings
 # file: "Edit(<glob>)". In a project settings file "/path" is anchored at the
 # project root, and an Edit rule covers every built-in tool that writes files

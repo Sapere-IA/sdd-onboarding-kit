@@ -159,6 +159,8 @@ End every commit that belongs to an SDD task with the line `Unit: <task id>`, be
 
 {{SDD_SKIP_POLICY}}
 
+Paths decide, not your judgment of the change's size. A change that touches a path in `scripts/protected-paths.txt` or in the high-risk block of CODEOWNERS always needs an approved spec, because a small edit there can do the most damage. If you find out halfway, stop and create the task.
+
 ## Context economy
 
 The context window is a scarce resource. Rules:

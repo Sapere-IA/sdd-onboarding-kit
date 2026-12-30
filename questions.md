@@ -38,7 +38,7 @@ Record the primary harness, its directory, and every additional harness director
 ## 1. Scope of SDD
 
 1. Should SDD apply to every feature, or only tasks explicitly marked with `sdd: true`?
-2. Which kinds of tasks are too small for SDD?
+2. Which kinds of tasks are too small for SDD? (Never a change to a protected or high-risk path: §11 decides those by path.)
 3. Should bug fixes use the same SDD flow, a lighter flow, or no SDD?
 4. Should documentation-only changes require specs?
 5. Should emergency/hotfix work bypass SDD? If yes, how should it be marked?
@@ -209,7 +209,8 @@ Questions:
 7. Should the agent avoid modifying public APIs without explicit approval?
 8. Install the CI check? It runs `scripts/check.sh all` on every pull request, and it is the only layer that reaches every session. (Default: yes when the project has a code host.) For which host: GitHub Actions, GitLab CI, or another one, adapted from those two?
 9. If yes: which toolchain and dependencies must the job install, and which services do the tests need? Never deploy secrets.
-10. Does one person work alone on this repository, and does merging deploy? (Decides whether the branch rules can require an approval.) The installer prints the branch-protection checklist; a human applies it.
+10. Which paths are high-risk: the agent may edit them, but a mistake there is expensive? Typical: authentication, payments, public API contracts, data deletion. Suggest them from the repository. They go into a marked block in CODEOWNERS (a root `CODEOWNERS` file works as a plain list when there is no code host). A change there always needs an approved spec and the adversarial second pass, however small it is. Files the agent must never edit belong in question 1 instead.
+11. Does one person work alone on this repository, and does merging deploy? (Decides whether the branch rules can require an approval.) The installer prints the branch-protection checklist; a human applies it.
 
 ## 12. Documentation and history
 
@@ -400,7 +401,8 @@ SDD reviewer; rungs 1–2 of the escalation ladder use included features
 only.
 
 1. Keep deep review recommended (not required) for the high-risk
-   categories? (Default: yes — recommended; the reviewer records which
+   categories? High-risk paths (§11) always require the second pass.
+   (Default: yes — recommended; the reviewer records which
    rungs ran.)
 2. Should any category *require* the adversarial second pass (rung 2)
    instead of just recommending it? (Default: no; common stricter

@@ -93,7 +93,8 @@ Check before touching anything, and stop with a one-line reason if any holds:
   never overwrite them). Untracked, gitignored artifacts do not count.
 - The task's scope or spec touches a never-autonomous item: production
   deploys, database migrations, payment / authentication / security-relevant
-  changes, protected files or directories from `AGENTS.md`, or pushing to a
+  changes, protected files or directories from `AGENTS.md`, a path in the
+  high-risk block of CODEOWNERS, or pushing to a
   protected branch. Run the normal `sdd-workflow` instead and stop at
   `spec_ready` for a human.
 - The project's git policy in `AGENTS.md` forbids the agent from pushing or

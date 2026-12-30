@@ -74,6 +74,9 @@ Spec files are markdown, instantiated from the `.md.template` files in the `temp
   not optional, for high-risk categories (auth, payments, database
   migrations, cloud infrastructure, framework upgrades, security-sensitive
   code). For purely internal changes, state `None` — do not add overhead.
+- If a file in § Files to change is in the high-risk block of CODEOWNERS, the
+  change is high-risk whatever its size, and its review needs the adversarial
+  second pass.
 - If the change touches a high-risk category (security-sensitive code,
   auth/authz, payments, database migrations, infrastructure/deployment,
   public APIs, large cross-cutting refactors, data-loss risks), say so

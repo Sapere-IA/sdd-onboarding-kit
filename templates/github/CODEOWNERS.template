@@ -10,3 +10,12 @@
 # it (see the branch-protection checklist the installer printed).
 
 {{PROTECTED_PATHS_CODEOWNERS_LINES}}
+
+# High-risk paths. Agents may edit them, but only through an approved SDD task,
+# and the review always includes the adversarial second pass. Same patterns as
+# the list: a leading "/", "*" within one segment, "/**" only at the end.
+# `scripts/check.sh record` reads the lines between the two markers; keep both
+# markers even when there are no lines.
+# sdd high-risk: begin
+{{HIGH_RISK_CODEOWNERS_LINES}}
+# sdd high-risk: end

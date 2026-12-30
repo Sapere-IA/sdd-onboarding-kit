@@ -69,7 +69,7 @@ Hooks are deterministic checks the harness runs around tool calls. Prompts and s
 `scripts/protected-paths.txt` (from `scripts/protected-paths.txt.template`) names the files that decide what passes. It lives under `scripts/`, not the harness directory, because one project can be installed for several harnesses. The installer generates two things from it:
 
 - **Deny rules**, one per entry that has no `[review-only]` tag, written into every installed harness. Each harness also gets the fixed rules below the table.
-- **CODEOWNERS**, one line per entry, `[review-only]` entries included (`templates/github/CODEOWNERS.template`).
+- **CODEOWNERS**, one line per entry, `[review-only]` entries included (`templates/github/CODEOWNERS.template`). The same file holds the high-risk block, which is not generated from the list: paths agents may edit, but only through an approved task (`deep-review-policy.md` § High-risk paths).
 
 `scripts/check.sh record` reports a drift as blocked on a human (exit 3), because every fix touches a protected file. It checks the list's format, the CODEOWNERS lines, and the deny rules of the harnesses whose rules are verified below. For the others it prints a note.
 

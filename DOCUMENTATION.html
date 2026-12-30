@@ -627,10 +627,10 @@ Do you want me to add this to memory?
 
 <section id="deep-review-policy">
   <h2><span class="n">27</span>Deep review policy</h2>
-  <p>For high-risk changes (security, auth, payments, migrations, infrastructure, public APIs, large refactors, data-loss risk), deep review <strong>supplements</strong> the SDD reviewer, never replaces it, and is recommended unless the project requires it. Policy: <code>reference/deep-review-policy.md</code>.</p>
+  <p>For high-risk changes (security, auth, payments, migrations, infrastructure, public APIs, large refactors, data-loss risk), deep review <strong>supplements</strong> the SDD reviewer, never replaces it, and is recommended unless the project requires it. Paths override that judgment: a change to a protected path or to one in the high-risk block of CODEOWNERS always needs an approved spec and the second pass below. Policy: <code>reference/deep-review-policy.md</code>.</p>
   <ol>
     <li><strong>Always:</strong> the reviewer's <em>High-risk review</em> checklist at raised effort, with a security pass where relevant.</li>
-    <li><strong>Recommended:</strong> independent adversarial reviewers per lens (security, correctness, performance).</li>
+    <li><strong>Recommended; required on high-risk paths:</strong> independent adversarial reviewers per lens (security, correctness, performance).</li>
     <li><strong>Optional:</strong> paid cloud or PR-review services, only if available and approved per invocation.</li>
   </ol>
   <p>Rungs 1–2 cost nothing extra; a missing paid feature never blocks a task. Output: security and performance findings (<code>None found</code> is valid, silence is not), edge cases mapped to requirements, reproduction attempts, remediation plan. Blocking findings return the task to <code>in_progress</code>.</p>
@@ -736,7 +736,7 @@ Do you want me to add this to memory?
       <tr><td>Screenshots (§28)</td><td>Pack off</td><td>§14</td><td>Advisory</td></tr>
       <tr><td>CLI vs MCP (§25)</td><td>Narrow CLI</td><td>§10</td><td>Gated</td></tr>
       <tr><td>Autonomy (§26)</td><td>Read-only monitoring</td><td>§22</td><td>Gated</td></tr>
-      <tr><td>Deep review (§27)</td><td>Recommended for high-risk</td><td>§21</td><td>Advisory → gated</td></tr>
+      <tr><td>Deep review (§27)</td><td>Recommended for high-risk; second pass required on high-risk paths</td><td>§21</td><td>Advisory → gated</td></tr>
       <tr><td>Git discipline (§29)</td><td>Pack off; always ask-first</td><td>§8, §14</td><td>Gated</td></tr>
       <tr><td>Session recovery (§30)</td><td>On in <code>AGENTS.md</code></td><td>§23</td><td>Advisory</td></tr>
       <tr><td>Run and verify (§18)</td><td>Pack off</td><td>§15</td><td>Advisory</td></tr>
