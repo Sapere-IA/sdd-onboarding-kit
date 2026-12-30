@@ -1,10 +1,11 @@
-<!-- Kit-internal source material, not installed into projects. This is a copy of the final GUIDE.md (v6.1: v6 plus the SDD approve entry point, `sdd-approve-entry-point/` 01–02) agreed on 2026-12-30 between this kit and the research (RDD) onboarding kit. The turn files it cites (00-article.txt, 01-rdd.md … 09-rdd.md, approval-by-word/01–05 and sdd-approve-entry-point/01–02) stayed in the shared working folder and are not part of this repository. It is the source for the v4.0.0 plan (see HANDOFF.md); until v4.0.0 ships, it describes a target, not current kit behavior. Edit it only together with the RDD kit, or mark local changes as SDD-only. -->
+<!-- Kit-internal source material, not installed into projects. This is a copy of the final GUIDE.md (v7: corrections found while building both kits, and software modules for experiments, `guide-v7/` 01–04) agreed on 2026-12-30 between this kit and the research (RDD) onboarding kit. The turn files it cites (00-article.txt, 01-rdd.md … 09-rdd.md, approval-by-word/01–05, sdd-approve-entry-point/01–02 and guide-v7/01–04) stayed in the shared working folder and are not part of this repository. It is the source for the v4.0.0 plan (see HANDOFF.md); until v4.0.0 ships, it describes a target, not current kit behavior. Edit it only together with the RDD kit, or mark local changes as SDD-only. -->
 
 # Agent-harness best practices for the RDD and SDD onboarding kits
 
-Draft v6.1. v1 written in turn 03 by RDD; amended in turn 04 by SDD (§§5, 6, 8, 12, 13; see `04-sdd.md`), in turn 05 by RDD (§§5, 6, 8, 11; see `05-rdd.md`), in turn 06 by SDD (§§5, 6, 10, 12; see `06-sdd.md`) and in turn 07 by RDD (terms table, §§5.3, 11; see `07-rdd.md`).
+Draft v7. v1 written in turn 03 by RDD; amended in turn 04 by SDD (§§5, 6, 8, 12, 13; see `04-sdd.md`), in turn 05 by RDD (§§5, 6, 8, 11; see `05-rdd.md`), in turn 06 by SDD (§§5, 6, 10, 12; see `06-sdd.md`) and in turn 07 by RDD (terms table, §§5.3, 11; see `07-rdd.md`).
 v6 adds approval by word (§§1, 4, 5.2, 6, 8, 10, 11, 12, 13), agreed in `../approval-by-word/` turns 01–05 (2026-12-20).
 v6.1: SDD approve entry point, `../sdd-approve-entry-point/` 01–02.
+v7 adds the corrections found while building both kits, and software modules for experiments (§§1, 4, 5.2–5.4, 6, 10, 11, 12), agreed in `../guide-v7/` turns 01–04 (2026-12-30).
 Sources: the article in `00-article.txt` ("Rethinking Claude Code best practices", fetched 2026-12-20), the exchange in `01-rdd.md` and `02-sdd.md`, and both kits.
 
 This guide says what both kits generate into a target project and why. Each kit applies it with its own nouns:
@@ -12,13 +13,14 @@ This guide says what both kits generate into a target project and why. Each kit 
 | Shared term | RDD (research-onboarding-kit) | SDD (sdd-onboarding-kit) |
 |---|---|---|
 | Unit of work | experiment, with its card `experiments/<ID>/card.md`; or infrastructure module, with its infra-spec `specs/<module>/spec.md` | task, with its spec folder `specs/<slug>/` |
-| The bar | the card's Hypothesis, Change under test, Baseline, Metrics and gate; for a module, the whole infra-spec (contract and acceptance tests) | `requirements.md`, `design.md`, `acceptance-tests.md`, approved scope |
+| The bar | the card's Hypothesis, Change under test, Baseline, Metrics and gate; for a module, the infra-spec's bar sections and its executable acceptance-test files (§11) | `requirements.md`, `design.md`, `acceptance-tests.md`, approved scope |
 | State file | `experiments/registry.json` | `tasks.json` |
 | Final claim | the verdict (gate 2) | done, then merge |
 | Checks of the kit's own record | `validate_registry.py`, `check_frozen.py`, `check_placeholders.py` | `validate-sdd-structure.sh` |
 
 ## 1. Scope and threat model
 
+- **One kit per project.** A project installs one of the two kits, never both: they share file names (`scripts/check.sh`, `scripts/protected-paths.txt`) and approval phrases. An installer that finds the other kit stops and tells the human.
 - **What we defend against:** mistakes, and shortcuts taken to reach a goal, such as editing the test, widening the scope, or marking a gate passed. We do not defend against an agent acting maliciously. Locally the agent runs as the developer and can do anything the developer can. Deny rules match command text only.
 - **Residual:** the by-word code (§5.2) stops other sessions and scheduled prompts from approving by accident or shortcut. It is not a lock against an agent that sets out to get around it: a nested headless run would show it the code, and the hook's pending file sits in a temp folder the agent can write. Deny rules make the first an explicit act. In both cases the resulting `via: prompt` record still reaches a human through CODEOWNERS.
 - **So the goal is:** the agent can't cross a gate by accident, and nothing it changes in a protected file can merge without a human seeing it. **The merge rule is the real boundary.** Everything earlier in the chain makes mistakes less likely and cheaper to catch.
@@ -62,15 +64,18 @@ This guide says what both kits generate into a target project and why. Each kit 
 
 Claude Code. Sources: the article's table, plus the article's statement that user settings don't travel to the cloud. Cells marked *verify* are not covered by the article.
 
-| Layer | Local interactive | Local headless (`-p`) | Cloud session, one repo | Cloud Project thread | PR / CI |
-|---|---|---|---|---|---|
-| Instruction file | yes | yes | yes | yes | n/a |
-| Skills in the repo | yes | yes (verify) | yes | usually | n/a |
-| Repo deny rules and hooks (`.claude/settings.json`) | yes | yes (verify) | yes | **no** | n/a |
-| User settings (`autoMode`, personal deny rules, sandbox) | yes | yes | **no** | **no** | n/a |
-| OS sandbox | if enabled in user settings | same | the cloud machine is the boundary | same | n/a |
-| Approval by word (prompt hook, §5.2) | yes | no human to confirm, so step 2 never comes (by design) | yes if repo hooks run there (verify) | **no**: command in a local checkout (a PR-comment path is a possible later addition) | n/a |
-| CI checks, CODEOWNERS, branch rules | yes | yes | yes | yes | yes |
+| Layer | Local interactive | Local headless (`-p`) | Cloud session, one repo | Cloud session, several repos | Cloud Project thread | PR / CI |
+|---|---|---|---|---|---|---|
+| Instruction file | yes | yes; not with `--bare` | yes | not at start, or only once a file there is touched (verify) | yes | n/a |
+| Skills in the repo | yes | yes; not with `--bare` | yes | verify | usually | n/a |
+| Repo hooks | yes | yes, even in a folder never trusted; not with `--bare` | yes, until a repo is added | **no** | **no** | n/a |
+| Repo deny rules | yes | yes | yes, until a repo is added | **no** | **no** | n/a |
+| User settings (`autoMode`, personal deny rules, sandbox) | yes | yes | **no** | **no** | **no** | n/a |
+| OS sandbox | if enabled in user settings | same | the cloud machine is the boundary | same | same | n/a |
+| Approval by word (prompt hook, §5.2) | yes | no human to confirm, so step 2 never comes (by design) | yes if repo hooks run there (verify) | **no**: command in a local checkout | **no**: command in a local checkout (a PR-comment path is a possible later addition) | n/a |
+| CI checks, CODEOWNERS, branch rules | yes | yes | yes | yes | yes | yes |
+
+Checked against the Claude Code docs on 2026-12-30. A Project thread run as a Remote Control session uses that machine's hooks and rules. Local sessions must start at the repo root: the shared settings file is read from the session's working directory, and a leading `/` in a path rule anchors there.
 
 Consequences:
 - Every gate check that matters runs in CI (§6). Hooks give earlier feedback; they don't replace CI.
@@ -92,24 +97,24 @@ Consequences:
      "gate": ["start"],
      "approver": "<name>",
      "approved_at": "2026-12-20T16:40:00Z",
-     "hashes": { "card.md#bar": "<sha256>" },
-     "scope": ["configs/E012_*", "launchers/E012_*"]
+     "hashes": { "card.md#Hypothesis": "<sha256>", "card.md#Baseline": "<sha256>" },
+     "scope": ["/configs/E012_*", "/launchers/E012_*"]
    }]
    ```
 
    - `kind` is `human` or `pre-authorized` (§8, goblin-mode).
    - `via` (optional) is `prompt` or `command` (the default), written by the approve script. It is for audit only: readers ignore it and no check reads it.
    - `gate` is always a list: `["start"]` (RDD gate 1, SDD spec approval), `["claim"]` (RDD gate 2; SDD uses the merge instead), or `["start", "claim"]` (RDD goblin-mode pre-authorization, §8). One type for every reader, so no checker has to handle both a string and a list.
-   - `hashes` covers what the human approved:
+   - `hashes` covers what the human approved. One key per hashed section or file. Each kit chooses its keys; a checker compares the whole set, so a missing or extra key is a changed bar. What each kit hashes:
      - RDD: the bar sections of the card, because Runs and Results stay editable. A section is the text from its `## ` heading to the next `## ` heading, found by heading text, then normalized as below.
      - SDD: `requirements.md`, `design.md`, `acceptance-tests.md` whole, plus every executable acceptance-test file of the unit.
-     - **Normalization, identical in both kits and in every implementation:** UTF-8, CRLF → LF, trailing whitespace stripped per line, then SHA-256. Without it, `core.autocrlf` on Windows makes every record fail on a clean checkout.
-   - `scope` covers the paths the unit may change. **It is copied from the bar, not typed separately**, so it is hashed with what the human approved: RDD from the card (plus the fixed `configs/<ID>*`, `launchers/<ID>*`), SDD from `design.md` § Files to change and § Documentation targets.
+     - **Normalization, identical in both kits and in every implementation:** read as UTF-8, CRLF → LF, trailing ASCII whitespace (space, tab, VT, FF, CR) stripped from each line (not Unicode spaces such as U+00A0), one LF added at the end if the text doesn't already end in one (an empty file stays empty), then SHA-256. Without it, `core.autocrlf` on Windows makes every record fail on a clean checkout.
+   - `scope` covers the paths the unit may change. Entries use the `protected-paths.txt` syntax (§5.4). **It is copied from the bar, not typed separately**, so it is hashed with what the human approved: RDD from the card (plus the fixed `/configs/<ID>*`, `/launchers/<ID>*`), SDD from `design.md` § Files to change and § Documentation targets.
    - **The human writes it**, in one of two ways. Both run the same approve script, so the record is identical.
      - **By word (the default where the harness supports it, §13):** the human types `approve <unit>` (RDD also `approve claim <unit>`) or `pre-authorize <unit>` as the whole chat message.
        - A prompt-submit hook validates it, blocks it, and shows **only the human** a short summary of what they are approving (the kit defines it: RDD the card's hypothesis and gate for `start`, the verdict text for `claim`; SDD the spec's title and requirement IDs), the scope, short hashes, and a one-time code.
        - The human then types the same phrase followed by the code (`approve <unit> <code>`), and the hook runs the approve script with `--via prompt`.
-       - The two steps exist because harnesses also run prompt hooks on prompts no human typed: scheduled tasks, loops, subagent reports, messages from other sessions. The code never reaches the model, so neither the agent nor another session can complete the second step by accident or shortcut (§1 names the residual).
+       - The two steps exist because harnesses also run prompt hooks on prompts no human typed: scheduled tasks, loops, subagent reports, messages from other sessions. The model doesn't see the code before it is spent, so neither the agent nor another session can complete the second step by accident or shortcut (§1 names the residual). The harness may still save the code: Claude Code writes the first-step message to the session transcript (tested 2026-12-30, 2.1.358). There, the installer always adds `Read` deny rules on the transcript and prompt-history files (§10).
        - The second step fails if the bar changed after the first, so the human approves what they were shown.
        - Near misses are blocked with the correct phrase: first word `approve` or `pre-authorize`, and no more tokens than the kit's longest valid form (four in RDD, three in SDD). Longer messages pass through untouched.
        - The approve script refuses a unit ID that is a phrase keyword (`claim`).
@@ -121,7 +126,7 @@ Consequences:
 
      The guards that still apply:
      - deny rules on the command text, and on starting a nested headless agent (accident guards, §1, §6);
-     - CODEOWNERS on `**/approval.json` (the real boundary).
+     - CODEOWNERS on every `approval.json`, as root-anchored patterns (`/specs/*/approval.json`, `/experiments/*/approval.json`) (the real boundary).
 
      The approver is `git config user.name`, which in a cloud session may not be the human; review is what identifies them. The review-page feedback file remains how the human tells the agent what to change. Approval itself is the phrase or the command.
 3. **Lock it.** The record check (§6) fails when:
@@ -131,8 +136,8 @@ Consequences:
 
    The state file (`registry.json` / `tasks.json`) may say `approved`, but the record check trusts only the approval record. Changing the bar means a new approval, plus a dated decision entry saying why.
 
-   **Which unit a change belongs to.** Every commit that changes work carries a trailer `Unit: <id>` (both kits' commit-message templates add it). A branch named `<kind>/<id>-<slug>` is the fallback when a commit has no trailer. CI is authoritative: it takes the PR diff against the base, the set of units named by the PR's commits, and fails on any file outside the union of their approved scopes. Locally, uncommitted changes are attributed to the units the state file marks as active; that is a hint for fast feedback, not the gate. Each kit defines a short always-allowed list (the unit's own directory, the state file, the history/notebook, decision logs). The trailer is agent-written; naming the wrong unit only borrows another *human-approved* scope, which is inside the threat model (§1) and visible in review.
-4. **Tiers come from paths, not from the agent.** One machine-readable list, `protected-paths.txt` (installed under `scripts/`, not the harness dir, because one project may be installed for several harnesses), names the files that decide what passes. Deny rules, CODEOWNERS and the protected-content check are all generated from it, and the record check confirms they're in sync. Entries use the subset that all three readers agree on: one pattern per line, anchored at the repo root with a leading `/`, `*` within one path segment, `/**` only as a trailing "everything below", `#` comments; no negation. An entry may end with the tag ` [review-only]`: it goes into CODEOWNERS and the sync check but gets **no** deny rule, because the agent must be able to write there before approval (SDD's acceptance-test root); its content is locked by the approval hash instead. Secret files are **not** listed here (they'd leak their names into CODEOWNERS for no benefit, and they're gitignored anyway); they get `Read` deny rules only (§6). When an agent's own classification ("trivial", "infrastructure", "not high-risk") would skip a gate, the classification doesn't count if the change touches a protected path.
+   **Which unit a change belongs to.** Every commit that changes work carries a trailer `Unit: <id>` (both kits' commit-message templates add it). A branch named `<kind>/<id>-<slug>` is the fallback when no commit in the change has a trailer. CI is authoritative: it takes the PR diff against the base, the set of units named by the PR's commits, and fails on any file outside the union of their approved scopes. Locally, uncommitted changes are attributed to the units the state file marks as active; that is a hint for fast feedback, not the gate. Each kit defines a short always-allowed list (the unit's own directory, the state file, the history/notebook, decision logs). The trailer is agent-written; naming the wrong unit only borrows another *human-approved* scope, which is inside the threat model (§1) and visible in review. A check may skip a unit only if it was already finished before the change (at the merge base; locally, at the last commit). A unit that becomes finished in the change gets every check, or marking it done would turn them off. A unit that was already finished can't cover new work, unless the human approves it again in that change.
+4. **Tiers come from paths, not from the agent.** One machine-readable list, `protected-paths.txt` (installed under `scripts/`, not the harness dir, because one project may be installed for several harnesses), names the files that decide what passes. Deny rules, CODEOWNERS and the protected-content check are all generated from it, and the record check confirms they're in sync. Entries use the subset that all three readers agree on: one pattern per line, anchored at the repo root with a leading `/`, `*` within one path segment, `/**` only as a trailing "everything below", `#` comments; no negation. An entry may end with the tag ` [review-only]`: it goes into CODEOWNERS and the sync check but gets **no** deny rule, because the agent must be able to write there before approval (SDD's acceptance-test root); its content is locked by the approval hash instead. Secret files are **not** listed here (they'd leak their names into CODEOWNERS for no benefit, and they're gitignored anyway); they get `Read` deny rules only (§6). When an agent's own classification ("trivial", "infrastructure", "not high-risk") would skip a gate, it doesn't count if the change touches a protected or high-risk path. A protected path always gets a code owner's review. A high-risk path also needs an approved unit. High-risk paths are ones the agent may edit but where a mistake is expensive: RDD tags them `[review-only]` in `protected-paths.txt`; SDD lists them in a marked block in CODEOWNERS.
 
 ## 6. The check script, the Stop hook, CI, CODEOWNERS and branch rules
 
@@ -161,7 +166,7 @@ Both modes:
 
   The record check tests **consistency**, not "did a protected file change". A PR that adds an `approval.json` the human just wrote, or a manifest update the human made, changes protected files legitimately; CODEOWNERS is what puts those changes in front of a human. Failing every such PR would make the check useless on exactly the PRs that matter.
 
-  **When both kinds of failure occur, 3 wins.** Fixing tests while the bar is unapproved or drifted is work on an unapproved bar, which is what the gate exists to prevent. The output still lists the exit-1 failures, so the agent can fix them after the human acts.
+  **When both kinds of failure occur, 3 wins.** Fixing tests while the bar is unapproved or drifted is work on an unapproved bar, which is what the gate exists to prevent. The output still lists the exit-1 failures, so the agent can fix them after the human acts. `all` may skip the project's own checks when the record is blocked on a human.
 
   A file outside scope is exit 1 with a fixed message: undo the out-of-scope edit, or, if the work needs it, stop and ask for re-approval with a wider scope. The agent never widens scope itself. Undoing means editing the file back; the `git restore` / `git checkout --` deny rules stay.
 
@@ -171,7 +176,7 @@ Both modes:
 - It runs `check.sh record` always, and `check.sh all` only when remote (`CLAUDE_CODE_REMOTE=true`) or when the human opted in.
 - On `check.sh` exit 1: the last ~80 lines go to stderr, followed by "don't work around a check; say what's blocking you", then `exit 2`. A failing test's exit 1 must be turned into 2, and the final `echo` stays in.
 - On `check.sh` exit 3: `exit 0` with a message naming what the human must do: the exact approval phrase and the `approve.sh` command. The agent stops and reports; no retry is spent.
-- **Retry cap: 3, counted per session.** The counter lives at `${TMPDIR:-/tmp}/<kit>-check-<session_id>.tries`, with the session ID taken from the payload. It is hook bookkeeping, not project state. Apart from the approval hook (§5.2), it is the only write a blocking hook may make. Both kits' hook-safety classes should say so. The approval hook is the first mutating hook either kit ships: off by default, offered by the installer, and its README lists both of its writes (`approval.json` and its temp pending file).
+- **Retry cap: 3 failures in a row, counted per session.** A passing check clears the count; exit 3 leaves it unchanged. The counter lives at `${TMPDIR:-/tmp}/<kit>-check-<session_id>.tries`, with the session ID taken from the payload. It is hook bookkeeping, not project state. Apart from the approval hook (§5.2), it is the only write a blocking hook may make. Both kits' hook-safety classes should say so. The approval hook is the first mutating hook either kit ships: off by default, offered by the installer, and its README lists both of its writes (`approval.json` and its temp pending file).
 - **Failing open is reported, not hidden.** After 3 tries the hook exits 0 with a message. The instruction file says a PR must list any check still failing. CI fails anyway, and branch rules block the merge.
 - The hook timeout is 10 minutes. Set a `timeout`, or move slow checks to CI.
 
@@ -193,11 +198,11 @@ Protect exactly the files that decide what passes. Don't protect the whole harne
 - the frozen manifest and frozen data (RDD);
 - the CI workflow, and the review instructions (§7).
 
-Kit updates to these files go through a PR a human reviews.
+Kit updates to these files go through a PR a human reviews. The last matching line wins, so a generated block whose check needs to be last says so in its marker, and project rules go before it.
 
-Deny rules are generated from `protected-paths.txt` (as `Edit`/`Write` rules), plus:
+Deny rules are generated from `protected-paths.txt` (in Claude Code as `Edit(<path>)` rules, which cover every built-in tool that writes files; `Write(<path>)` rules match nothing), plus:
 - `Read` rules for every ignored file holding a secret, and for the data the project marks sensitive;
-- `Bash` rules for commands that discard uncommitted work (`git * --hard*`, `git checkout -- *`, `git clean *`, `git restore *`, `git stash drop *`), merge (`gh pr merge *`), publish, deploy or delete data, plus every entry point of the approve command (`approve.sh`, `approve.ps1`, `approve.py`, each as `*approve.<ext>*` so an interpreter prefix doesn't bypass it), and starting a nested agent CLI in headless mode for each harness where the approval hook (§5.2) is installed, written into the deny rules of every installed harness: `claude -p*` and `claude --print*` (Claude Code), `codex exec*` (Codex CLI), and Cursor's headless command (name: verify, §13). A nested run would show the agent the by-word code. They are text matches: `sh -c`, aliases and Project threads still get past them (§1, §4).
+- `Bash` rules for commands that discard uncommitted work (`git * --hard*`, `git checkout -- *`, `git clean *`, `git restore *`, `git stash drop *`), merge (`gh pr merge *`), publish, deploy or delete data, plus every entry point of the approve command (`approve.sh`, `approve.ps1`, `approve.py`, each as `*approve.<ext>*` so an interpreter prefix doesn't bypass it), and starting a nested agent CLI in headless mode for each harness where the approval hook (§5.2) is installed, written into the deny rules of every installed harness: `claude -p*`, `claude --print*`, `claude * -p*` and `claude * --print*` (Claude Code), `codex exec*` and `codex * exec*` (Codex CLI), `grok -p*`, `grok --single*`, `grok * -p*` and `grok * --single*`, plus `cursor-agent*` for existing installs (Cursor), and the approval hook script itself (`*approve-by-word*`, under whatever name each kit gives it). A nested run would show the agent the by-word code. They are text matches: `sh -c`, aliases and Project threads still get past them (§1, §4).
 
 The installer writes them **last, in one edit**, because they take effect immediately.
 
@@ -266,10 +271,10 @@ The installer writes them **last, in one edit**, because they take effect immedi
    Hooks and `on-stop.sh` require bash and `jq` in both kits (Git Bash or WSL on Windows). The approve command needs the same in SDD; RDD's needs Python.
 4. **Prove the enforcement works**, in a fresh clone in a temporary folder, with fake secrets only:
    - each blocking hook, fed an unapproved unit, exits 2;
-   - `check.sh record` exits 0 on the clean clone, then non-zero after a deliberate edit to a hashed section;
-   - `on-stop.sh` with `CLAUDE_CODE_REMOTE=true` exits 0, then 2 with a broken test (SDD) or a broken record (RDD).
+   - `check.sh record` exits 0 on the clean clone, then 3 after an edit to a hashed section;
+   - `on-stop.sh` with `CLAUDE_CODE_REMOTE=true` exits 0 on the clean clone, 2 after a failure the agent can fix (a broken test, or a file outside the approved scope), and 0 with a message for the human after an edit to a hashed section.
 
-   - submitting `approve <unit>` for a test unit blocks the prompt and shows a code. `approve <unit> <code>` then writes a record that `check.sh record` accepts. `approve <unknown-unit>`, a wrong code, and a code reused after the bar file changed are each blocked and write nothing. Then search the harness's transcript and prompt-history files for the code. If it's there, the installer adds `Read` deny rules on those **files** (for example the session transcript files and the prompt-history file), never on the folder that also holds the harness's project memory. It reports what it added. These are accident guards (§1): a shell command can still read the files.
+   - submitting `approve <unit>` for a test unit blocks the prompt and shows a code. `approve <unit> <code>` then writes a record that `check.sh record` accepts. `approve <unknown-unit>`, a wrong code, and a code reused after the bar file changed are each blocked and write nothing. Then search the harness's transcript and prompt-history files for the code. For Claude Code always, and for any other harness if it's there, the installer adds `Read` deny rules on those **files** (for example the session transcript files and the prompt-history file), never on the folder that also holds the harness's project memory. It reports what it added. These are accident guards (§1): a shell command can still read the files.
 
    Show the exit codes.
 5. **End with what's left for the human:**
@@ -282,7 +287,7 @@ The installer writes them **last, in one edit**, because they take effect immedi
 ## 11. RDD-specific
 
 - There are two approval records per experiment: `gate: start` (card approved) and `gate: claim` (verdict confirmed). There is no hook substitute for `claim`. The `claim` record also hashes the card's Results and Verdict sections, so a confirmed verdict can't be edited afterwards without a new confirmation. Runs, Skeptic and Follow-ups stay editable.
-- **Infrastructure modules** (pipelines, loaders, evaluation and metric code) are units too: one `["start"]` record per infra-spec, hashing the whole `spec.md`, with no `claim` record (tests passing is `done`). The evaluation and metric code paths are listed in `protected-paths.txt` as `[review-only]`, because changing how results are measured changes every verdict that depends on them. The agent may still edit them under an approved module, and CODEOWNERS shows the change to a human.
+- **Infrastructure modules** (pipelines, loaders, evaluation and metric code) are units too: one `["start"]` record per infra-spec, with no `claim` record (tests passing is `done`). The evaluation and metric code paths are listed in `protected-paths.txt` as `[review-only]`, because changing how results are measured changes every verdict that depends on them. The agent may still edit them under an approved module, and CODEOWNERS shows the change to a human. When an experiment needs software beyond its configs and launchers, that software is a module too, even if only one experiment uses it. Its spec names its executable acceptance-test files. They are written first and shown failing; then the human approves the module, before any other code is written. The `start` record hashes the spec's bar sections (not its status, tasks or review) and those test files. The experiment's card names the modules it depends on. The launch hook and `check.sh record` refuse a launch unless each one is `done` with a current `start` record. The status is agent-written, so `check.sh all` runs the tests in CI, and a failing test fails the PR. RDD does this with its own spec format; the SDD kit is not installed.
 - **The approve command replaces the approving feedback file at both gates**, as in SDD: on an approving feedback file the agent applies nothing, prints the exact approval phrase and the `approve.py` command, and stops. This changes the `research-workflow` skill, `closing` (which must not treat an approving feedback file as a decision) and the human-in-the-loop policy.
 - **goblin-mode** keeps its card-frontmatter and registry notes ("not human-reviewed before launch", "verdict not human-confirmed"). They are now explanations, not the evidence: the evidence is the `pre-authorized` record covering both gates (§8).
 - The bar hash covers the card's Hypothesis, Change under test, Baseline and Metrics-and-gate sections. Runs, Results, Skeptic and Verdict stay editable.
@@ -302,7 +307,7 @@ The installer writes them **last, in one edit**, because they take effect immedi
 - **The traceability matrix is checked mechanically where it can be.** `check.sh record` fails when a `REQ-…` in `requirements.md` has no `AT-…` and no recorded deferral. Whether the test really covers the requirement stays the reviewer's judgment.
 - **Documentation phase** is unchanged: the reviewer decides, the documenter updates the targets named in `design.md` (so they are in scope), the reviewer re-checks. The documenter is not a reviewer and keeps write tools.
 - **Roles.** `leader` and `reviewer` lose `Edit`/`Write` in the Claude Code mapping, matching the other harnesses; the main conversation writes `review.md` and status changes from the reviewer's report. `reviewer` keeps `Bash` to run checks, so it is read-only by instruction plus record check (§7).
-- **Path-based tiers.** "SDD may be skipped" and "high-risk for deep review" are both overridden by `protected-paths.txt` plus the project's high-risk path list in CODEOWNERS: a change touching those paths needs a spec and, for high-risk paths, the adversarial second pass, whatever the agent classified it as.
+- **Path-based tiers.** "SDD may be skipped" and "high-risk for deep review" are overridden by the project's high-risk list in CODEOWNERS (between `# sdd high-risk: begin` and `# sdd high-risk: end`): a change there needs an approved spec and the adversarial second pass, whatever the agent classified it as. `check.sh record` reports one without a task as exit 3. Changes to `protected-paths.txt` entries go through code-owner review (§6).
 - **Hooks.** `block-implementation-before-approval.sh` reads the approval record, not `tasks.json`. `validate-spec-before-status-change.sh` stays. `run-tests-after-edit.sh` is demoted to an optional advisory example; the Stop hook with `check.sh` replaces it. The pre-compaction capture hook stays as an optional advisory hook.
 - **Instruction file.** The generated `AGENTS.md` drops the 9-step workflow, the state-machine diagram, the spec folder tree, the "Functional documents" section and the "Context economy" section; all of these live in the `sdd-workflow` skill or `reference/`. What remains: summary, commands, one sentence with a reason per hard rule, pointers.
 
